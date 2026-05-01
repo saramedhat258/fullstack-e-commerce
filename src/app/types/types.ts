@@ -1,0 +1,82 @@
+import mongoose from "mongoose";
+
+//navbar & footers
+export interface LinkItem {
+    href: string;
+    label: string;
+}
+
+export const links: LinkItem[] = [
+    { href: "/", label: "Home" },
+    { href: "/products", label: "Products" },
+    { href: "/cart", label: "Cart" },
+    { href: "/profile", label: "Profile" },
+];
+
+//product
+export interface IVariant {
+    size: string,
+    color: string,
+    stock: number
+}
+export interface IProduct {
+    title: string,
+    desc: string,
+    price: number,
+    category: mongoose.Types.ObjectId,
+    totalStock: number,
+    variants?: IVariant[],
+    images: string[],
+    isActive: boolean
+}
+
+//category
+export interface ICategory {
+    title: string,
+}
+
+//cart 
+export interface ICartItem {
+    productId: mongoose.Types.ObjectId,
+    price: number,
+    quantity: number,
+    size?: string,
+    color?: string
+}
+export interface ICart {
+    userId: mongoose.Types.ObjectId
+    products: ICartItem[],
+    totalPrice: number,
+    totalQuantity: number,
+}
+
+//order
+
+export interface IOrderPro {
+    proID: mongoose.Types.ObjectId
+    title: string,
+    quantity: number,
+    price: number,
+    size?: string,
+    color?: string
+}
+
+export interface IAddress {
+    country: string,
+    phone: string,
+    city: string,
+    street: string,
+    building?: string,
+    postalCode?: string,
+}
+
+export interface IOrder {
+    user: mongoose.Types.ObjectId,
+    orderDetails: IOrderPro[],
+    paymentMethod: "cash" | "card" | "paypal",
+    status: "pending" | "paid" | "shipped" | "delivered",
+    address:IAddress,
+    totalPrice: number;
+}
+
+
