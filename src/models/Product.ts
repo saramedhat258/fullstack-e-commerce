@@ -1,6 +1,6 @@
 import { IProduct, IVariant } from "@/app/types/types";
 import mongoose from "mongoose";
-
+import "@/models/Category";
 
 const variantSchema=new mongoose.Schema<IVariant>({
     size: String, 
@@ -22,6 +22,7 @@ const productSchema = new mongoose.Schema<IProduct>(
             type: Number,
             required: true,
         },
+        comparePrice:Number,
         //ref from another collection
         category: {
             type: mongoose.Schema.Types.ObjectId,
@@ -33,6 +34,7 @@ const productSchema = new mongoose.Schema<IProduct>(
             required: true,
         },
         variants:[variantSchema],
+        thumbnail: String,
         images: {
             type: [String],
             required: true,

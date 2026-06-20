@@ -2,26 +2,26 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { links } from "../types/types";
+import { links } from "../../types/types";
 
 
 export default function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   return (
-    <nav className="sticky top-0 z-50 bg-[#0f0e0d] text-[#f5f0e8] shadow-lg">
+    <nav className="sticky top-0 z-50 bg-ink text-cream shadow-lg">
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         <Link href="/" className="text-2xl font-bold tracking-tight" style={{ fontFamily:"Georgia,serif" }}>
-          LUXE<span className="text-[#c8440f]">SHOP</span>
+          LUXE<span className="text-brand">SHOP</span>
         </Link>
         <ul className="hidden md:flex items-center gap-8">
           {links.map(({ href, label }) => {
             const active = pathname === href;
             return (
               <li key={href}>
-                <Link href={href} className={`relative text-sm font-medium tracking-wide transition-colors hover:text-[#c8440f] ${active ? "text-[#c8440f]" : "text-[#f5f0e8]"}`}>
+                <Link href={href} className={`relative text-sm font-medium tracking-wide transition-colors hover:text-brand ${active ? "text-brand" : "text-cream"}`}>
                   {label}
-                  {active && <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-[#c8440f] rounded-full" />}
+                  {active && <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-brand rounded-full" />}
                 </Link>
               </li>
             );
@@ -38,7 +38,7 @@ export default function Navbar() {
           <ul className="flex flex-col gap-4">
             {links.map(({ href, label }) => (
               <li key={href}>
-                <Link href={href} onClick={() => setOpen(false)} className={`block text-sm font-medium py-1 hover:text-[#c8440f] transition-colors ${pathname===href?"text-[#c8440f]":"text-[#f5f0e8]"}`}>{label}</Link>
+                <Link href={href} onClick={() => setOpen(false)} className={`block text-sm font-medium py-1 hover:text-brand transition-colors ${pathname===href?"text-brand":"text-cream"}`}>{label}</Link>
               </li>
             ))}
           </ul>

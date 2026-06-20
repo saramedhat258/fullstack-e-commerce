@@ -1,34 +1,99 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import jwt from 'jsonwebtoken';
-import User from "@/models/User";
+import NextAuth, { NextAuthOptions } from "next-auth";
+import CredentialsProvider from "next-auth/providers/credentials";
+import GoogleProvider from "next-auth/providers/google";
 import { ConnectDB } from "./db";
+import User from "@/models/User";
 
-const secret = process.env.JWT_SECRET_KEY!
+export const authOptions: NextAuthOptions = {
+    providers: [
+        CredentialsProvider({
+            name: "credentials",
+            credentials: {
+                email: {},
+                password: {},
+            },
 
-export function signToken(payload: any) {
-    return jwt.sign(payload, secret, { expiresIn: '7d' })
-}
-export function verifyToken(token: string) {
-    return jwt.verify(token,secret) as any
-}
+            async authorize(credentials) {
+                if (!credentials?.email || !credentials?.password) {
+                    throw new Error("Missing credentials");
+                }
+                await ConnectDB();
+                const user = await User.findOne({ email: credentials.email }).select("+password");
 
-export async function requireUser(req: Request) {
-    const auth = req.headers.get("authorization")
-    if (!auth) throw new Error("Unauthorized")
+                if (!user || !user.password) throw new Error("Invalid email or password");
+                if (!user.isVerified) throw new Error("Please verify your email first");
+                if (!user.isActive) throw new Error("Your account has been suspended");
+                
+                const ok = await user.comparePassword(credentials.password);
+                if (!ok) {
+                    throw new Error("Invalid email or password");
+                }
 
-    const token = auth.split(" ")[1]
-    const decoded = verifyToken(token)
+                return {
+                    id: user._id.toString(),
+                    name: user.name,
+                    email: user.email,
+                    role: user.role,
+                    image: user.avatar,
+                };
+            },
+        }),
 
-    await ConnectDB()
-    const user = await User.findById(decoded.id)
-    if (!user) throw new Error("Unauthorized")
-    return user
+        GoogleProvider({
+            clientId: process.env.GOOGLE_CLIENT_ID!,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+        }),
+    ],
 
-}
+    callbacks: {
+        async signIn({ user, account }) {
+            if (account?.provider === "google") {
+                await ConnectDB();
+                let dbUser = await User.findOne({ email: user.email });
+                if (!dbUser) {
+                    dbUser = await User.create({
+                        name: user.name,
+                        email: user.email,
+                        avatar: user.image,
+                        isVerified: true,
+                        role: "customer",
+                    });
+                }
 
-export async function requireAdmin(req: Request) {
-    const user = await requireUser(req)
-    if (user.role !== "admin") throw new Error("Forbidden")
-    return user
+                if (!dbUser.isActive) return false;
+                // attach db data
+                (user as any).id = dbUser._id.toString();
+                (user as any).role = dbUser.role;
+            }
+            return true;
+        },
 
-} 
+        async jwt({ token, user }) {
+            if (user) {
+                token.id = (user as any).id;
+                token.role = (user as any).role;
+            }
+            return token;
+        },
+
+        async session({ session, token }) {
+            if (session.user) {
+                (session.user as any).id = token.id;
+                (session.user as any).role = token.role;
+            }
+            return session;
+        },
+    },
+
+    pages: {
+        signIn: "/login",
+        error: "/login",
+    },
+
+    session: {
+        strategy: "jwt",
+    },
+};
+
+export const { handlers, auth, signIn, signOut } = NextAuth(authOptions);

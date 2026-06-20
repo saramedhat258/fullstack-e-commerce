@@ -1,12 +1,6 @@
+import { IUser } from "@/app/types/types";
 import mongoose from "mongoose";
-
-interface IUser {
-    name?: string,
-    email: string,
-    password?: string,
-    googleId?: string,
-    role: 'user' | 'admin',
-}
+import bcrypt from "bcryptjs";
 
 const userSchema = new mongoose.Schema<IUser>(
     {
@@ -18,16 +12,37 @@ const userSchema = new mongoose.Schema<IUser>(
             lowercase: true,
             trim: true
         },
-        password: String,
-        googleId: String,
+        avatar: String,
+        isVerified: {
+            type: Boolean,
+            default: false,
+        },
+        isActive: {
+            type: Boolean,
+            default: true,
+        },
+        password: {
+            type: String,
+            select: false,
+        },
         role: {
             type: String,
-            enum:['user','admin'],
-            default: 'user',
+            enum: ['customer', 'admin'],
+            default: 'customer',
         },
     },
     { timestamps: true }
 )
+
+userSchema.pre("save", async function (this: IUser & mongoose.Document) {
+    if (!this.isModified("password") || !this.password) return;
+    this.password = await bcrypt.hash(this.password, 12);
+});
+
+
+userSchema.methods.comparePassword = function (candidate: string) {
+    return bcrypt.compare(candidate, this.password);
+};
 
 const User = mongoose.models.User || mongoose.model<IUser>("User", userSchema);
 export default User

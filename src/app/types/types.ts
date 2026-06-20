@@ -13,6 +13,17 @@ export const links: LinkItem[] = [
     { href: "/profile", label: "Profile" },
 ];
 
+//user 
+export interface IUser {
+    name?: string,
+    email: string,
+    avatar?: string,
+    isVerified:boolean,
+    isActive:boolean,
+    password?: string,
+    role: 'customer' | 'admin',
+}
+
 //product
 export interface IVariant {
     size: string,
@@ -23,9 +34,11 @@ export interface IProduct {
     title: string,
     desc: string,
     price: number,
+    comparePrice?: number,
     category: mongoose.Types.ObjectId,
     totalStock: number,
     variants?: IVariant[],
+    thumbnail:string,
     images: string[],
     isActive: boolean
 }
