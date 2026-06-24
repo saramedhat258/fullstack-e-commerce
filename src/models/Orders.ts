@@ -54,7 +54,7 @@ const orderSchema = new mongoose.Schema<IOrder>(
             enum: ["pending", "paid", "shipped", "delivered"],
             default: "pending",
         },
-        address: [addressSchema],
+        address: addressSchema,
         totalPrice: {
             type: Number,
             required: true,

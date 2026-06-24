@@ -22,6 +22,7 @@ export interface IUser {
     isActive:boolean,
     password?: string,
     role: 'customer' | 'admin',
+    token:string
 }
 
 //product

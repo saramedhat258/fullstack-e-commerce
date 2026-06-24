@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Cart from "@/models/Cart";
-import { auth } from "@/lib/auth";
 import { ConnectDB } from "@/lib/db";
 import { requireUser } from "@/lib/utils";
 

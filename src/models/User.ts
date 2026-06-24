@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { IUser } from "@/app/types/types";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
@@ -30,6 +31,10 @@ const userSchema = new mongoose.Schema<IUser>(
             enum: ['customer', 'admin'],
             default: 'customer',
         },
+        token: {
+            type: String,
+            select: false,
+        }
     },
     { timestamps: true }
 )
@@ -40,7 +45,7 @@ userSchema.pre("save", async function (this: IUser & mongoose.Document) {
 });
 
 
-userSchema.methods.comparePassword = function (candidate: string) {
+userSchema.methods.comparePassword = function (candidate: string): any {
     return bcrypt.compare(candidate, this.password);
 };
 

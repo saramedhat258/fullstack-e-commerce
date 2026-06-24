@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import { auth } from "./auth";
+import {getServerSession } from "next-auth";
+import crypto from "crypto"
+import { authOptions } from "./auth";
 
 export async function requireUser() {
-    const session = await auth();
+    const session = await getServerSession(authOptions);
     if (!session || !session.user)
         return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 } ), session: null };
     return { error: null, session };
@@ -13,4 +15,10 @@ export async function requireAdmin() {
     if (error || session?.user?.role !== "admin")
         return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 } ), session: null };
     return { error: null, session };
+}
+
+/////////////////////////////////////////////////////////
+
+export function generateToken():string{
+    return crypto.randomBytes(32).toString("hex")
 }

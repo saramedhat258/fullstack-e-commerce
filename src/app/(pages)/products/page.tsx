@@ -6,15 +6,15 @@ import ProductCard from "@/app/components/shop/ProductCard";
 export const metadata = { title: "Products" };
 
 export default async function ProductsPage() {
-    const categories = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/category`).then((res) => res.json());
-    const products = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/products`, { cache: "no-store" }).then((res) => res.json());
+    const categories = await fetch(`${process.env.NEXTAUTH_URL}/api/category`).then((res) => res.json());
+    const products = await fetch(`${process.env.NEXTAUTH_URL}/api/products`, { cache: "no-store" }).then((res) => res.json());
 
     const total = products.length;
     const pages = Math.ceil(total / 9);
     const currentPage = 1;
 
     return (
-        <div className="max-w-7xl mx-auto px-6 py-10">
+        <div className="max-w-7xl w-11/12 mx-auto px-6 py-10">
             {/* Header */}
             <div className="mb-8">
                 <h1 className="section-title">All Products</h1>

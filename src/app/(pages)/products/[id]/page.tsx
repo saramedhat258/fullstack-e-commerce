@@ -5,7 +5,7 @@ import Link from "next/link";
 export default async function ProductPage({ params }: any) {
     //must use await to get params.id before fetch, otherwise it will be undefined because its a promise
     const { id } = await params;
-    const product = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/products/${id}`).then((res) => res.json());
+    const product = await fetch(`${process.env.NEXTAUTH_URL}/api/products/${id}`).then((res) => res.json());
 
     const discountPct =
         product.comparePrice > product.price

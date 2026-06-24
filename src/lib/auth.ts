@@ -22,7 +22,8 @@ export const authOptions: NextAuthOptions = {
                 const user = await User.findOne({ email: credentials.email }).select("+password");
 
                 if (!user || !user.password) throw new Error("Invalid email or password");
-                if (!user.isVerified) throw new Error("Please verify your email first");
+                // TODO: re-enable once email verification is built
+                // if (!user.isVerified) throw new Error("Please verify your email first");
                 if (!user.isActive) throw new Error("Your account has been suspended");
                 
                 const ok = await user.comparePassword(credentials.password);
@@ -96,4 +97,6 @@ export const authOptions: NextAuthOptions = {
     },
 };
 
-export const { handlers, auth, signIn, signOut } = NextAuth(authOptions);
+// Note: in NextAuth v4, this file should ONLY export `authOptions`.
+// The actual NextAuth(authOptions) call happens once, inside the API route
+// at src/app/api/auth/[...nextauth]/route.ts — not here.

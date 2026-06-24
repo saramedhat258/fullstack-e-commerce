@@ -1,0 +1,20 @@
+import Link from "next/link";
+
+export default function AuthLayout(
+    { children }
+    : Readonly<{
+        children: React.ReactNode;
+    }>) {
+    return (
+        <div className="min-h-screen flex items-center justify-center px-4 p-10 bg-cream">
+            <div className="w-full max-w-2xl">
+                <div className="text-center mb-5">
+                    <Link href="/" className="inline-block text-3xl font-black" style={{ fontFamily: "Georgia,serif" }}>
+                        LUXE<span className="text-brand">SHOP</span>
+                    </Link>
+                </div>
+                {children}
+            </div>
+        </div>
+    );
+}

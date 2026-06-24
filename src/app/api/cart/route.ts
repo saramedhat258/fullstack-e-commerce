@@ -3,14 +3,13 @@
 
 import Cart from "@/models/Cart";
 import { ConnectDB } from "@/lib/db";
-import { auth } from "@/lib/auth";
 import { requireUser } from "@/lib/utils";
 
 export async function GET(req: Request) {
     const {error,session} = await requireUser();
     if (error) return error;
     
-    const userid = session.user.id
+    const userid = session?.user?.id
     await ConnectDB()
 
     const userCart = await Cart.findOne({ userId: userid }).populate("products.productId")
@@ -34,9 +33,9 @@ export async function POST(req: Request) {
             totalQuantity: 0
         })
     }
-    const item = cart.products.find((p: any) => {
+    const item = cart.products.find((p: any) =>
         p.productId.toString() === productId && p.price === price && p.color === color && p.size === size
-    })
+    )
     if (item) {
         item.quantity += quantity
     } else {
