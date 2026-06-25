@@ -6,6 +6,7 @@ import { useState } from "react";
 export default function ProductFilter({ categories }: any) {
 
     const router = useRouter();
+    //to change the url
     const params = useSearchParams();
 
     const handleFilterChange = (key: string, value: string) => {
@@ -32,6 +33,8 @@ export default function ProductFilter({ categories }: any) {
     const category = params.get('category')
     const search = params.get('q')
 
+    const categoryName = categories.find((c: any) => c._id === category)?.title
+
     const ActiveFilters = price || category || search
 
     return (
@@ -56,7 +59,7 @@ export default function ProductFilter({ categories }: any) {
                 >
                     <option value="">All Categories</option>
                     {categories.map((c: any) => (
-                        <option key={c._id} value={c.title} className="capitalize" >
+                        <option key={c._id} value={c._id} className="capitalize" >
                             {c.title}
                         </option>
                     ))}
@@ -90,7 +93,7 @@ export default function ProductFilter({ categories }: any) {
 
                         {category && (
                             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-brand text-white text-xs capitalize">
-                                {category}
+                                {categoryName}
                                 <span className="cursor-pointer" onClick={() => deleteFilter('category')}>✕</span>
                             </span>
                         )}

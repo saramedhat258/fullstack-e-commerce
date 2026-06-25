@@ -4,10 +4,25 @@ import ProductFilters from "@/app/components/shop/ProductFilter";
 import ProductCard from "@/app/components/shop/ProductCard";
 
 export const metadata = { title: "Products" };
-
-export default async function ProductsPage() {
+type ProductParams={
+    searchParams:Promise<{
+        category?:string,
+        q?:string,
+        sort?:string
+    }>
+}
+export default async function ProductsPage({searchParams}:ProductParams) {
     const categories = await fetch(`${process.env.NEXTAUTH_URL}/api/category`).then((res) => res.json());
-    const products = await fetch(`${process.env.NEXTAUTH_URL}/api/products`, { cache: "no-store" }).then((res) => res.json());
+
+    //get search params from url page after user filter products 
+    //to fetch products again with new filtring
+    const params=await searchParams;
+    const apiParams=new URLSearchParams()
+    if(params.category) apiParams.set("category",params.category)
+    if(params.q) apiParams.set("q",params.q)
+    if(params.sort) apiParams.set("sort",params.sort)
+
+    const products = await fetch(`${process.env.NEXTAUTH_URL}/api/products?${apiParams.toString()}`, { cache: "no-store" }).then((res) => res.json());
 
     const total = products.length;
     const pages = Math.ceil(total / 9);
