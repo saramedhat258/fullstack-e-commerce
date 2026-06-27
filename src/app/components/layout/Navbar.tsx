@@ -1,10 +1,9 @@
-
-import { getServerSession } from "next-auth"
 import NavbarClient from "./NavbarClient"
-import { authOptions } from "@/lib/auth"
+import { getSession } from "@/lib/utils"
+
 
 async function Navbar() {
-    const session = await getServerSession(authOptions)
+    const session = await getSession()
     return (
         <NavbarClient session={session} />
     )

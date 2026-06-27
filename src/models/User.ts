@@ -1,7 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { IUser } from "@/app/types/types";
+import { IAddress, IUser } from "@/app/types/types";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+
+const addressSchema = new mongoose.Schema<IAddress>(
+    {
+        country: String,
+        phone: String,
+        city: String,
+        street: String,
+        building: String,
+        postalCode: String,
+    },
+    { _id: true }
+)
 
 const userSchema = new mongoose.Schema<IUser>(
     {
@@ -25,6 +37,10 @@ const userSchema = new mongoose.Schema<IUser>(
         password: {
             type: String,
             select: false,
+        },
+        addresses: {
+            type: [addressSchema],
+            default: []
         },
         role: {
             type: String,

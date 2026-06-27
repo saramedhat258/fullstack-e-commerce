@@ -1,10 +1,14 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { ConnectDB } from "@/lib/db";
 import { requireAdmin } from "@/lib/utils";
 import Product from "@/models/Product";
 import Category from "@/models/Category";
 
-export async function GET(req: Request, { params }: any) {
+type RouteParams = {
+    params: Promise<{ id: string }>
+}
+
+export async function GET(req: Request, { params }: RouteParams) {
     const { id } = await params;
     await ConnectDB()
     const product = await Product.findById(id).populate("category")
@@ -12,7 +16,7 @@ export async function GET(req: Request, { params }: any) {
 }
 
 //require admin
-export async function PATCH(req: Request, { params }: any) {
+export async function PATCH(req: Request, { params }: RouteParams) {
     const { error} = await requireAdmin();
     if (error) return error;
 
@@ -22,7 +26,7 @@ export async function PATCH(req: Request, { params }: any) {
     const updatedProduct = await Product.findByIdAndUpdate(id, body, { new: true })
     return Response.json(updatedProduct)
 }
-export async function DELETE(req: Request, { params }: any) {
+export async function DELETE(req: Request, { params }: RouteParams) {
     const {error} = await requireAdmin();
     if (error) return error;
 

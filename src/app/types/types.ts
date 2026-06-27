@@ -21,6 +21,7 @@ export interface IUser {
     isVerified:boolean,
     isActive:boolean,
     password?: string,
+    addresses: IAddress[],
     role: 'customer' | 'admin',
     token:string
 }

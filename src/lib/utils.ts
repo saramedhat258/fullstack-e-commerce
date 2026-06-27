@@ -4,7 +4,7 @@ import crypto from "crypto"
 import { authOptions } from "./auth";
 
 export async function requireUser() {
-    const session = await getServerSession(authOptions);
+    const session = await getSession();
     if (!session || !session.user)
         return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 } ), session: null };
     return { error: null, session };
@@ -21,4 +21,8 @@ export async function requireAdmin() {
 
 export function generateToken():string{
     return crypto.randomBytes(32).toString("hex")
+}
+
+export async function getSession(){
+    return getServerSession(authOptions)
 }
