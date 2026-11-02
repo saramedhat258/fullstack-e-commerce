@@ -43,7 +43,9 @@ export async function GET(req: NextRequest) {
     .populate("category")
     .sort(sortOption)
     //Response & Request is objects in next
+    console.log(products)
     return Response.json(products)
+    
 }
 
 //post product (admin only)

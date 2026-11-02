@@ -2,31 +2,42 @@
 
 import ProductFilters from "@/app/components/shop/ProductFilter";
 import ProductCard from "@/app/components/shop/ProductCard";
+import { getSession, getUserWishlist } from "@/lib/utils";
 
 export const metadata = { title: "Products" };
-type ProductParams={
-    searchParams:Promise<{
-        category?:string,
-        q?:string,
-        sort?:string
+type ProductParams = {
+    searchParams: Promise<{
+        category?: string,
+        q?: string,
+        sort?: string
     }>
 }
-export default async function ProductsPage({searchParams}:ProductParams) {
-    const categories = await fetch(`${process.env.NEXTAUTH_URL}/api/category`).then((res) => res.json());
+export default async function ProductsPage({ searchParams }: ProductParams) {
 
-    //get search params from url page after user filter products 
-    //to fetch products again with new filtring
-    const params=await searchParams;
-    const apiParams=new URLSearchParams()
-    if(params.category) apiParams.set("category",params.category)
-    if(params.q) apiParams.set("q",params.q)
-    if(params.sort) apiParams.set("sort",params.sort)
+    const categoriesRes = await fetch(`${process.env.NEXTAUTH_URL}/api/category`);
+    const categories = categoriesRes.ok ? await categoriesRes.json() : [];
 
-    const products = await fetch(`${process.env.NEXTAUTH_URL}/api/products?${apiParams.toString()}`, { cache: "no-store" }).then((res) => res.json());
+    const params = await searchParams;
+    const apiParams = new URLSearchParams()
+    if (params.category) apiParams.set("category", params.category)
+    if (params.q) apiParams.set("q", params.q)
+    if (params.sort) apiParams.set("sort", params.sort)
 
+    const productsRes = await fetch(`${process.env.NEXTAUTH_URL}/api/products?${apiParams.toString()}`, { cache: "no-store" });
+    const products = productsRes.ok ? await productsRes.json() : [];
     const total = products.length;
     const pages = Math.ceil(total / 9);
     const currentPage = 1;
+
+    // Fetch wishlist IDs server-side — no client fetch needed
+    const session = await getSession();
+    let wishlistIds:string[]=[]
+    if (session) {
+        const wishlist = await getUserWishlist(session?.user?.id)
+        wishlistIds = (wishlist?.products || []).map(
+            (product: any) => product._id.toString()
+        );
+    }
 
     return (
         <div className="max-w-7xl w-11/12 mx-auto px-6 py-10">
@@ -35,11 +46,8 @@ export default async function ProductsPage({searchParams}:ProductParams) {
                 <h1 className="section-title">All Products</h1>
                 <p className="text-muted text-sm mt-1">{total} products found</p>
             </div>
-
             <ProductFilters categories={categories} />
             <div className="flex flex-col md:flex-row gap-8">
-
-
                 {/* Grid */}
                 <div className="flex-1">
                     {products.length === 0 ? (
@@ -54,11 +62,10 @@ export default async function ProductsPage({searchParams}:ProductParams) {
                         <>
                             {/* Products Grid */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {products.map((p:any) => (
-                                    <ProductCard key={p._id} product={p} />
+                                {products.map((p: any) => (
+                                    <ProductCard key={p._id} product={p} wishlist={wishlistIds.includes(p._id)} />
                                 ))}
                             </div>
-
                             {/* Pagination */}
                             {pages > 1 && (
                                 <div className="flex justify-center gap-2 mt-10">

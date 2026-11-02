@@ -24,9 +24,9 @@ export async function POST(req: Request) {
     const { productId, quantity, price, size, color } = await req.json()
     await ConnectDB()
 
-    const cart = await Cart.findOne({ userId: userid })
+    let cart = await Cart.findOne({ userId: userid })
     if (!cart) {
-        await Cart.create({
+        cart =await Cart.create({
             userId: userid,
             products: [],
             totalPrice: 0,

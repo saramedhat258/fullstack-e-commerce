@@ -25,7 +25,7 @@ const productSchema = new mongoose.Schema<IProduct>(
         comparePrice:Number,
         //ref from another collection
         category: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: mongoose.Schema.Types.ObjectId ,
             ref:'Category',
             required: true,
         },

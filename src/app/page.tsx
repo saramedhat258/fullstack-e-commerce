@@ -1,13 +1,12 @@
 import Link from "next/link";
-import Head from "next/head";
 
+export const metadata = {
+    title: "LuxeShop — Premium Products",
+    description: "Discover curated premium products",
+}
 export default function Home() {
   return (
     <>
-      <Head>
-        <title>LuxeShop — Premium Products</title>
-        <meta name="description" content="Discover curated premium products" />
-      </Head>
 
       {/* Hero */}
       <section className="bg-ink text-cream overflow-hidden relative">

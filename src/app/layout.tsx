@@ -4,6 +4,7 @@ import "./globals.css";
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import Providers from "./Providers";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -29,14 +30,13 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <Providers>
-        <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col">
+        <Providers>
           <Navbar />
           {children}
           <Footer />
-        </body>
-      </Providers>
-
+        </Providers>
+      </body>
     </html>
   );
 }

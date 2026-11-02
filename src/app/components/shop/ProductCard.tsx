@@ -2,10 +2,37 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import React, { useEffect, useLayoutEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import { IProduct } from "@/app/types/types";
+import { useRouter } from "next/navigation";
 
+type prodProps = {
+    product: IProduct
+}
+export default function ProductCard({ product, wishlist = false }: any) {
+    console.log(wishlist)
+    const { data: session } = useSession()
+    const [inWishlist, setInWishlist] = useState(wishlist)
+    const router = useRouter()
 
-export default function ProductCard({product}: {product: any}) {
-    
+    const toggleWishList = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation()
+        if (!session) {
+            window.location.href = "/login"
+            return;
+        }
+        const result = await fetch(`/api/wishlist`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ productId: product.id || product._id }),
+        })
+        const data = await result.json()
+        setInWishlist(data.inWishlist)
+        router.refresh()
+    }
+
     const discountPct =
         product.comparePrice && product.comparePrice > product.price
             ? Math.round(((product.comparePrice - product.price) / product.comparePrice) * 100)
@@ -39,10 +66,11 @@ export default function ProductCard({product}: {product: any}) {
                     </div>
                 )}
 
-                {/* Wishlist (UI only) */}
-                <div className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center bg-white text-muted shadow-md">
-                    ♡
-                </div>
+
+                <button onClick={toggleWishList} className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center bg-white text-muted shadow-md">
+                    {inWishlist ? "♥" : "♡"}
+
+                </button>
             </div>
 
             {/* Info */}

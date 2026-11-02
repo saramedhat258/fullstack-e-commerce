@@ -24,16 +24,20 @@ export default function LoginPage() {
         setError("")
         setFieldsErrors({})
         //validate inputs
-        const data=loginSchema.safeParse(form)
-        if(!data.success){
-            const {fieldErrors}=data.error.flatten()
+        const data = loginSchema.safeParse(form)
+        if (!data.success) {
+            const { fieldErrors } = data.error.flatten()
             setFieldsErrors(fieldErrors)
             return;
         }
         setLoading(true);
         const res = await signIn("credentials", { ...form, redirect: false })
         setLoading(false)
-        if (!res?.ok){ return setError("there is no account for this email, please create accout first") }
+        if (!res?.ok) {
+            if (res?.error === "CredentialsSignin")
+                return setError("Invalid email or password")
+            return setError(res?.error || "Something went wrong, please try again")
+        }
         router.refresh()
         router.push("/products")
     }

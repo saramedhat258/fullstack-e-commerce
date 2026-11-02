@@ -11,6 +11,7 @@ export const links: LinkItem[] = [
     { href: "/products", label: "Products" },
     { href: "/cart", label: "Cart" },
     { href: "/profile", label: "Profile" },
+    { href: "/wishlist", label: "Wishlist" },
 ];
 
 //user 
@@ -18,12 +19,12 @@ export interface IUser {
     name?: string,
     email: string,
     avatar?: string,
-    isVerified:boolean,
-    isActive:boolean,
+    isVerified: boolean,
+    isActive: boolean,
     password?: string,
     addresses: IAddress[],
     role: 'customer' | 'admin',
-    token:string
+    token: string
 }
 
 //product
@@ -33,14 +34,15 @@ export interface IVariant {
     stock: number
 }
 export interface IProduct {
+    _id?: mongoose.Types.ObjectId,
     title: string,
     desc: string,
     price: number,
     comparePrice?: number,
-    category: mongoose.Types.ObjectId,
+    category: mongoose.Types.ObjectId | ICategory,
     totalStock: number,
     variants?: IVariant[],
-    thumbnail:string,
+    thumbnail: string,
     images: string[],
     isActive: boolean
 }
@@ -48,6 +50,12 @@ export interface IProduct {
 //category
 export interface ICategory {
     title: string,
+}
+
+//wishlist
+export interface Iwishlist {
+    user: mongoose.Types.ObjectId,
+    products: mongoose.Types.ObjectId[]
 }
 
 //cart 
@@ -90,7 +98,7 @@ export interface IOrder {
     orderDetails: IOrderPro[],
     paymentMethod: "cash" | "card" | "paypal",
     status: "pending" | "paid" | "shipped" | "delivered",
-    address:IAddress,
+    address: IAddress,
     totalPrice: number;
 }
 

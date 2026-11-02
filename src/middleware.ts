@@ -14,6 +14,7 @@ export const config = {
         "/profile/:path*",
         "/cart/:path*",
         "/checkout/:path*",
+        "/wishlist/:path*",
         "/admin/:path*",
     ],
 };

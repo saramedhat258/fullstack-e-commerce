@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import {getServerSession } from "next-auth";
 import crypto from "crypto"
 import { authOptions } from "./auth";
+import { ConnectDB } from "./db";
+import Wishlist from "@/models/Wishlist";
+import { redirect } from "next/navigation";
 
 export async function requireUser() {
     const session = await getSession();
@@ -12,6 +15,7 @@ export async function requireUser() {
 
 export async function requireAdmin() {
     const { error, session } = await requireUser();
+    console.log(session?.user)
     if (error || session?.user?.role !== "admin")
         return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 } ), session: null };
     return { error: null, session };
@@ -25,4 +29,21 @@ export function generateToken():string{
 
 export async function getSession(){
     return getServerSession(authOptions)
+}
+
+////////////////////////////////////////////////////////
+
+export async function getUserWishlist(userid:string){
+    
+        await ConnectDB();
+        //nested populate to get products + category.title 
+        const wishlist = await Wishlist.findOne({ user: userid}).populate({
+            path: "products",
+            select: "title price thumbnail category comparePrice",
+            populate: {
+                path: "category",
+                select: "title"
+            }
+        }).lean();
+        return wishlist;
 }

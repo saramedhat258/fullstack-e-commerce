@@ -8,15 +8,30 @@ export async function PATCH(req: Request) {
     if (error) return error;
 
     const userid = session.user.id
-    const { productId, quantity } = await req.json()
+    const { itemId, quantity } = await req.json()
     await ConnectDB()
 
     const cart = await Cart.findOne({ userId: userid })
-    const item = cart.products.find((p: any) => p.productId === productId)
-    if (item) item.quantity += quantity
+    if (!cart) {
+        return Response.json(
+            { error: "Cart not found" },
+            { status: 404 }
+        );
+    }
+    const item = cart.products.find(
+        (item: any) => item._id.toString() === itemId
+    );
+    if (!item) {
+        return Response.json(
+            { error: "Item not found" },
+            { status: 404 }
+        );
+    }
 
-    cart.totalQuantity.reduce((o: number, i: any) => o + i.quantity, 0)
-    cart.totalPrice.reduce((o: number, i: any) => o + i.price * i.quantity, 0)
+    if (item) item.quantity = quantity
+
+    cart.totalQuantity = cart.products.reduce((total: number, item: any) => total + item.quantity, 0)
+    cart.totalPrice = cart.products.reduce((total: number, item: any) => total + item.price * item.quantity, 0)
 
     await cart.save()
     return Response.json(cart)
@@ -28,16 +43,15 @@ export async function DELETE(req: Request) {
     if (error) return error;
 
     const userid = session.user.id
-    const { productId } = await req.json()
+    const { itemId } = await req.json()
     await ConnectDB()
 
     const cart = await Cart.findOne({ userId: userid })
-    cart.products = cart.products.filter((p: any) => p.productId.toString() !== productId)
+    cart.products = cart.products.filter((p: any) => p._id.toString() !== itemId)
 
-    cart.totalQuantity.reduce((o: number, i: any) => o + i.quantity, 0)
-    cart.totalPrice.reduce((o: number, i: any) => o + i.price * i.quantity, 0)
+    cart.totalQuantity = cart.products.reduce((total: number, item: any) => total + item.quantity, 0)
+    cart.totalPrice = cart.products.reduce((total: number, item: any) => total + item.price * item.quantity, 0)
 
     await cart.save()
     return Response.json(cart)
-
 }

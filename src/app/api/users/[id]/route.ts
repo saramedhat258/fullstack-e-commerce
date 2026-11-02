@@ -9,9 +9,10 @@ type RouteParams = {
 }
 
 export async function GET(req: Request, { params }:RouteParams ) {
-    const { session } = await requireUser()
+    const { session, error } = await requireUser()
     const { id } = await params
 
+    if (error) return error
     const isOwnProfile = session?.user.id === id;
     const isAdmin = session?.user.role === "admin";
     if (!isOwnProfile && !isAdmin) {
@@ -41,7 +42,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
 
     try {
         //validate body
-        const body = req.json()
+        const body = await req.json()
         const schema = isAdmin ? adminUpdateUserSchema : updateProfileSchema
         const schemaResult = schema.safeParse(body)
 

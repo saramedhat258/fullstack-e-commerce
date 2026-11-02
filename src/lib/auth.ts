@@ -21,7 +21,8 @@ export const authOptions: NextAuthOptions = {
                 await ConnectDB();
                 const user = await User.findOne({ email: credentials.email }).select("+password");
 
-                if (!user || !user.password) throw new Error("Invalid email or password");
+                if (!user) throw new Error("there is no account for this email, please create account first");
+                if (!user.password) throw new Error("This email is registered with Google. Please sign in with Google instead.");
                 // TODO: re-enable once email verification is built
                 // if (!user.isVerified) throw new Error("Please verify your email first");
                 if (!user.isActive) throw new Error("Your account has been suspended");
