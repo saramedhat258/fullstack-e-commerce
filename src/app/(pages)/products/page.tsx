@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
 import ProductFilters from "@/app/components/shop/ProductFilter";
 import ProductCard from "@/app/components/shop/ProductCard";
 import { getSession, getUserWishlist } from "@/lib/utils";
+import { getProducts } from "@/services/product.service";
 
 export const metadata = { title: "Products" };
 type ProductParams = {
@@ -18,13 +18,8 @@ export default async function ProductsPage({ searchParams }: ProductParams) {
     const categories = categoriesRes.ok ? await categoriesRes.json() : [];
 
     const params = await searchParams;
-    const apiParams = new URLSearchParams()
-    if (params.category) apiParams.set("category", params.category)
-    if (params.q) apiParams.set("q", params.q)
-    if (params.sort) apiParams.set("sort", params.sort)
+    const products = await getProducts(params)
 
-    const productsRes = await fetch(`${process.env.NEXTAUTH_URL}/api/products?${apiParams.toString()}`, { cache: "no-store" });
-    const products = productsRes.ok ? await productsRes.json() : [];
     const total = products.length;
     const pages = Math.ceil(total / 9);
     const currentPage = 1;

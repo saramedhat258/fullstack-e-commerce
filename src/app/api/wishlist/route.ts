@@ -2,17 +2,16 @@
 import { ConnectDB } from "@/lib/db";
 import { getUserWishlist, requireUser } from "@/lib/utils";
 import Wishlist from "@/models/Wishlist";
-import { NextResponse } from "next/server";
 
 export async function GET() {
     const { session, error } = await requireUser()
     if (error) return error
     try {
         const wishlist=await getUserWishlist(session?.user?.id)
-        return NextResponse.json({ data: wishlist ?? { products: [] } }, { status: 200 })
+        return Response.json({ data: wishlist ?? { products: [] } }, { status: 200 })
     } catch (e) {
         console.log("GET api/wishlist error:", e);
-        return NextResponse.json({ error: "get wishlist failed" }, { status: 500 })
+        return Response.json({ error: "get wishlist failed" }, { status: 500 })
     }
 }
 
@@ -40,9 +39,9 @@ export async function POST(req: Request) {
         }
 
         await wishlist.save()
-        return NextResponse.json({ inWishlist: index < 0 }, { status: 200 })
+        return Response.json({ inWishlist: index < 0 }, { status: 200 })
     } catch (e) {
         console.log("POST api/wishlist error:", e);
-        return NextResponse.json({ error: "toggle wishlist failed" }, { status: 500 })
+        return Response.json({ error: "toggle wishlist failed" }, { status: 500 })
     }
 }

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ICart, ICartItem } from "@/app/types/types";
 import mongoose from "mongoose";
 
@@ -42,6 +43,10 @@ const cartSchema = new mongoose.Schema<ICart>(
     },
     { timestamps: true }
 )
-
+//DRY before save the cart recalc totalquantity & totalprice
+cartSchema.pre("save",function(){
+    this.totalQuantity=this.products.reduce((total: number, item: any) => total + item.quantity, 0);
+    this.totalPrice=this.products.reduce((total: number, item: any) => total + item.price * item.quantity, 0);
+})
 const Cart = mongoose.models.Cart || mongoose.model<ICart>("Cart", cartSchema);
 export default Cart
