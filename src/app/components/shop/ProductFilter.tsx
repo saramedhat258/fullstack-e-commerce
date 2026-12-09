@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState } from "react";
 
 export default function ProductFilter({ categories }: any) {
 

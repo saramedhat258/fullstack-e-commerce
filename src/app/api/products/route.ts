@@ -5,7 +5,6 @@ import { NextRequest } from "next/server";
 
 //get all products
 export async function GET(req: NextRequest) {
-
     //get search params from url in 2 ways
     //const { searchParams } = new URL(req.url)
     const searchParams = req.nextUrl.searchParams;
@@ -14,11 +13,9 @@ export async function GET(req: NextRequest) {
         sort: searchParams.get("sort")||undefined,
         search: searchParams.get("q")||undefined
     }
-
     try {
         const products = await getProducts(filters)
         return Response.json(products)
-
     } catch (error) {
         console.log("/GET api/products error:", error)
         return Response.json({ error: "can’t get products" }, { status: 500 })

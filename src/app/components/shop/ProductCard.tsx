@@ -12,6 +12,7 @@ type prodProps = {
 }
 export default function ProductCard({ product, wishlist = false }: any) {
     console.log(wishlist)
+    console.log(product)
     const { data: session } = useSession()
     const [inWishlist, setInWishlist] = useState(wishlist)
     const router = useRouter()

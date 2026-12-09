@@ -2,10 +2,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Image from "next/image"
 import Link from "next/link"
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { useToast } from "@/lib/hooks/useToast";
-import { Toast } from "@/app/components/ui";
 
 type productProps = {
     product: any,

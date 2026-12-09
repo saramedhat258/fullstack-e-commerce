@@ -1,21 +1,22 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import ProductCard from "@/app/components/shop/ProductCard";
-import { getSession, getUserWishlist } from "@/lib/utils";
+import { getSession, getUserWishlist, serializeProduct } from "@/lib/utils";
 import Link from "next/link";
 
 
 async function WishlistPage() {
     const session = await getSession();
     let wishlistIds: string[] = []
-    let products:object[]=[]
+    let products: object[] = []
     if (session) {
         const wishlist = await getUserWishlist(session?.user?.id)
         wishlistIds = (wishlist?.products || []).map((id: any) => id.toString());
         products = wishlist?.products || []
     }
-
+    const serializedProducts = products.map(serializeProduct);
+    console.log(serializedProducts)
     return (
-        <div className="max-w-7xl w-full mx-auto px-6 py-10">
+        <div className="max-w-6xl w-full mx-auto px-6 py-10">
             {products.length === 0 ? (
                 <div className="text-center py-20">
                     <p className="text-5xl mb-4">♡</p>
@@ -26,8 +27,8 @@ async function WishlistPage() {
             ) : (
                 <>
                     <h1 className="section-title mb-8">My Wishlist</h1>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                        {products.map((p: any) =>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {serializedProducts.map((p: any) =>
                             <ProductCard key={p._id} product={p} wishlist={wishlistIds} />
                         )}
                     </div>

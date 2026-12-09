@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import ProductFilters from "@/app/components/shop/ProductFilter";
 import ProductCard from "@/app/components/shop/ProductCard";
-import { getSession, getUserWishlist } from "@/lib/utils";
+import { getSession, getUserWishlist, serializeProduct } from "@/lib/utils";
 import { getProducts } from "@/services/product.service";
 
 export const metadata = { title: "Products" };
@@ -34,6 +34,8 @@ export default async function ProductsPage({ searchParams }: ProductParams) {
         );
     }
 
+    const serializedProducts = products.map(serializeProduct);
+    console.log(serializedProducts)
     return (
         <div className="max-w-7xl w-11/12 mx-auto px-6 py-10">
             {/* Header */}
@@ -57,7 +59,7 @@ export default async function ProductsPage({ searchParams }: ProductParams) {
                         <>
                             {/* Products Grid */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {products.map((p: any) => (
+                                {serializedProducts.map((p: any) => (
                                     <ProductCard key={p._id} product={p} wishlist={wishlistIds.includes(p._id)} />
                                 ))}
                             </div>
