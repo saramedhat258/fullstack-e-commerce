@@ -28,10 +28,13 @@ export interface IUser {
 }
 
 //product
+export type VariantOptions = Record<string, string>;
+
 export interface IVariant {
-    size: string,
-    color: string,
-    stock: number
+    _id?: string;
+    options: VariantOptions;
+    stock: number;
+    images?: string[];
 }
 export interface IProduct {
     _id?: mongoose.Types.ObjectId,
@@ -45,6 +48,22 @@ export interface IProduct {
     thumbnail: string,
     images: string[],
     isActive: boolean
+}
+
+export interface SerializedProduct {
+    _id: string;
+    title: string;
+    desc: string;
+    price: number;
+    comparePrice?: number;
+    thumbnail?: string;
+    totalStock: number;
+    images: string[];
+    variants?: IVariant[];
+    category: {
+        _id: string;
+        title: string;
+    } | null;
 }
 
 //category
@@ -63,8 +82,7 @@ export interface ICartItem {
     productId: mongoose.Types.ObjectId,
     price: number,
     quantity: number,
-    size?: string,
-    color?: string
+    selectedOptions?: VariantOptions
 }
 export interface ICart {
     userId: mongoose.Types.ObjectId
@@ -80,8 +98,7 @@ export interface IOrderPro {
     title: string,
     quantity: number,
     price: number,
-    size?: string,
-    color?: string
+    selectedOptions?: VariantOptions
 }
 
 export interface IAddress {

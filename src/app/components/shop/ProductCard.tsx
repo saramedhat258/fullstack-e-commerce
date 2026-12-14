@@ -1,38 +1,64 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import Link from "next/link";
+import { SerializedProduct } from "@/app/types/types";
+import { handleAddToCart } from "@/lib/api/cart";
+import { toggleWishlistItem } from "@/lib/api/wishlist";
 import Image from "next/image";
-import React, { useEffect, useLayoutEffect, useState } from "react";
-import { useSession } from "next-auth/react";
-import { IProduct } from "@/app/types/types";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import React, { useState } from "react";
 
-type prodProps = {
-    product: IProduct
-}
-export default function ProductCard({ product, wishlist = false }: any) {
-    console.log(wishlist)
-    console.log(product)
-    const { data: session } = useSession()
-    const [inWishlist, setInWishlist] = useState(wishlist)
-    const router = useRouter()
+type ProductCardProps = {
+    product: SerializedProduct;
+    wishlist?: boolean | string[];
+};
+
+export default function ProductCard({ product, wishlist = false }: ProductCardProps) {
+    const initialInWishlist = Array.isArray(wishlist)
+        ? wishlist.includes(product._id)
+        : Boolean(wishlist);
+
+    const [inWishlist, setInWishlist] = useState(initialInWishlist);
+    const [isAdding, setIsAdding] = useState(false);
+    const router = useRouter();
+
+    const hasVariants = (product.variants?.length ?? 0) > 0;
+    const isOutOfStock = product.totalStock === 0;
 
     const toggleWishList = async (e: React.MouseEvent) => {
         e.preventDefault();
-        e.stopPropagation()
-        if (!session) {
-            window.location.href = "/login"
+        e.stopPropagation();
+        try {
+            const result = await toggleWishlistItem(product._id);
+            if (!result.redirected) {
+                setInWishlist(result.inWishlist);
+                router.refresh();
+            }
+        } catch (err) {
+            console.error("Wishlist toggle error:", err);
+        }
+    };
+
+    const onAddToCart = async (e: React.MouseEvent) => {
+        if (hasVariants) {
+            // Let the parent <Link> navigate to the product details page to pick options
             return;
         }
-        const result = await fetch(`/api/wishlist`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ productId: product.id || product._id }),
-        })
-        const data = await result.json()
-        setInWishlist(data.inWishlist)
-        router.refresh()
-    }
+        e.preventDefault();
+        e.stopPropagation();
+        if (isOutOfStock || isAdding) return;
+
+        setIsAdding(true);
+        try {
+            await handleAddToCart({
+                productId: product._id,
+                quantity: 1,
+            });
+        } catch (err) {
+            console.error("Add to cart error:", err);
+        } finally {
+            setIsAdding(false);
+        }
+    };
 
     const discountPct =
         product.comparePrice && product.comparePrice > product.price
@@ -61,22 +87,25 @@ export default function ProductCard({ product, wishlist = false }: any) {
                 )}
 
                 {/* Out of stock */}
-                {product.totalStock === 0 && (
+                {isOutOfStock && (
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-sm font-semibold">
                         Out of Stock
                     </div>
                 )}
 
-
-                <button onClick={toggleWishList} className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center bg-white text-muted shadow-md">
+                <button
+                    type="button"
+                    onClick={toggleWishList}
+                    aria-label="Toggle wishlist"
+                    className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center bg-white text-muted shadow-md cursor-pointer"
+                >
                     {inWishlist ? "♥" : "♡"}
-
                 </button>
             </div>
 
             {/* Info */}
             <div className="p-4 flex flex-col flex-1">
-                {product.category.title && (
+                {product.category?.title && (
                     <p className="text-xs text-muted font-medium uppercase tracking-wider mb-1">
                         {product.category.title}
                     </p>
@@ -92,18 +121,27 @@ export default function ProductCard({ product, wishlist = false }: any) {
                         ${product.price.toFixed(2)}
                     </span>
 
-                    {product.comparePrice && product.comparePrice > product.price && (
+                    {product.comparePrice !== undefined && product.comparePrice > product.price && (
                         <span className="text-sm line-through text-muted">
                             ${product.comparePrice.toFixed(2)}
                         </span>
                     )}
                 </div>
 
-                {/* Button (UI only) */}
+                {/* Add to Cart / Select Options */}
                 <button
-                    className="w-full py-2 text-xs font-semibold rounded-xl bg-ink text-cream hover:bg-brand transition-colors"
+                    type="button"
+                    disabled={!hasVariants && (isOutOfStock || isAdding)}
+                    onClick={onAddToCart}
+                    className="w-full py-2 text-xs font-semibold rounded-xl bg-ink text-cream hover:bg-brand transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
-                    Add to Cart
+                    {isOutOfStock
+                        ? "Out of Stock"
+                        : hasVariants
+                            ? "Select Options"
+                            : isAdding
+                                ? "Adding..."
+                                : "Add to Cart"}
                 </button>
             </div>
         </Link>

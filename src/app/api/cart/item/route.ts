@@ -1,20 +1,24 @@
 import { requireUser } from "@/lib/utils";
-import { deleteItem, editCartItem } from "@/services/cart.service";
+import { CartServiceError, deleteItem, editCartItem } from "@/services/cart.service";
 
 export async function PATCH(req: Request) {
     const { error, session } = await requireUser();
     if (error) return error;
     const userid = session.user.id
-    const { itemId,quantity } = await req.json()
-
-
-    //db connection and logic
     try {
-        const cartItem=await editCartItem(userid,itemId,quantity)
-        return Response.json(cartItem)
+        const { itemId, quantity } = await req.json();
+        if (typeof itemId !== "string" || !itemId) {
+            return Response.json({ error: "itemId is required" }, { status: 400 });
+        }
+
+        const cart = await editCartItem(userid, itemId, quantity);
+        return Response.json(cart);
     } catch (error) {
-        console.log("/PATCH api/cart/item error:", error)
-        return Response.json({ error: "update item cart failed" }, { status: 500 })
+        if (error instanceof CartServiceError) {
+            return Response.json({ error: error.message }, { status: error.status });
+        }
+        console.log("/PATCH api/cart/item error:", error);
+        return Response.json({ error: "update item cart failed" }, { status: 500 });
     }
 }
 

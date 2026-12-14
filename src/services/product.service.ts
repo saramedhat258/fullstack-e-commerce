@@ -45,7 +45,7 @@ export async function getProducts(filters:ProductFilters={}) {
 //GET ONE ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 export async function getProductByID(id: string) {
     await ConnectDB()
-    const product = await Product.findById(id).populate("category")
+    const product = await Product.findById(id).populate("category").lean()
     return product;
 }
 

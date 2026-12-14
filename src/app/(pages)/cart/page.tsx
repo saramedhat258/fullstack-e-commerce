@@ -1,7 +1,17 @@
 import CartItem from "@/app/components/cart/CartItem";
+import { getSession } from "@/lib/utils";
+import { getUserCart } from "@/services/cart.service";
 import Link from "next/link";
 
-export default function CartPage() {
+export default async function CartPage() {
+    //COMPLETE:
+    const session = await getSession()
+    let cart
+    if(session){
+        cart=await getUserCart(session?.user?.id)
+    }
+    console.log('cart data:',cart.products[0])
+
     // Temporary data for UI preview
     const items = [
         {

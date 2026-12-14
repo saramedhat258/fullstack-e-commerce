@@ -1,7 +1,46 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ConnectDB } from "@/lib/db"
-import Cart from "@/models/Cart"
+import { VariantOptions } from "@/app/types/types";
+import { ConnectDB } from "@/lib/db";
+import Cart from "@/models/Cart";
 import Product from "@/models/Product";
+import mongoose from "mongoose";
+
+export class CartServiceError extends Error {
+    status: number;
+
+    constructor(message: string, status = 400) {
+        super(message);
+        this.name = "CartServiceError";
+        this.status = status;
+    }
+}
+
+function normalizeOptions(raw: unknown): VariantOptions {
+    if (!raw) return {};
+    const entries =
+        raw instanceof Map
+            ? Array.from(raw.entries())
+            : typeof raw === "object"
+                ? Object.entries(raw as Record<string, unknown>)
+                : [];
+
+    const normalized: VariantOptions = {};
+    for (const [key, value] of entries) {
+        const cleanKey = String(key).trim();
+        const cleanValue = String(value ?? "").trim();
+        if (cleanKey && cleanValue) {
+            normalized[cleanKey] = cleanValue;
+        }
+    }
+    return normalized;
+}
+
+function areOptionsEqual(a: VariantOptions, b: VariantOptions): boolean {
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+    if (keysA.length !== keysB.length) return false;
+    return keysA.every((key) => b[key] === a[key]);
+}
 
 //GET 
 export async function getUserCart(userid: string) {
@@ -10,65 +49,155 @@ export async function getUserCart(userid: string) {
     return userCart;
 }
 
-type CartItem = {
-    userid: string,
-    productId: string,
-    quantity: number,
-    size?: string,
-    color?: string
-}
+type AddToCartInput = {
+    userid: string;
+    productId: string;
+    quantity?: number;
+    selectedOptions?: VariantOptions;
+};
 
 //POST 
-export async function addToCart({ userid, productId, quantity, size, color }: CartItem) {
-    await ConnectDB()
-    let cart = await Cart.findOne({ userId: userid })
+export async function addToCart({
+    userid,
+    productId,
+    quantity = 1,
+    selectedOptions = {},
+}: AddToCartInput) {
+    await ConnectDB();
+
+    if (!mongoose.Types.ObjectId.isValid(productId)) {
+        throw new CartServiceError("Invalid product ID", 400);
+    }
+    if (!Number.isInteger(quantity) || quantity < 1) {
+        throw new CartServiceError("Quantity must be at least 1", 400);
+    }
+
+    // Always read price, stock, and variants from DB instead of trusting the client
+    const product = await Product.findById(productId).select("price totalStock variants isActive");
+    if (!product || !product.isActive) {
+        throw new CartServiceError("Product not found", 404);
+    }
+
+    const incomingOptions = normalizeOptions(selectedOptions);
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    const hasVariants = variants.length > 0;
+
+    let maxStock = Number(product.totalStock ?? 0);
+    let canonicalOptions: VariantOptions = {};
+
+    if (hasVariants) {
+        const matchedVariant = variants.find((v: any) =>
+            areOptionsEqual(normalizeOptions(v.options), incomingOptions)
+        );
+        if (!matchedVariant) {
+            throw new CartServiceError("Please select valid product options", 400);
+        }
+        maxStock = Number(matchedVariant.stock ?? 0);
+        canonicalOptions = normalizeOptions(matchedVariant.options);
+    } else if (Object.keys(incomingOptions).length > 0) {
+        throw new CartServiceError("This product does not support variant options", 400);
+    }
+
+    let cart = await Cart.findOne({ userId: userid });
     if (!cart) {
-        cart = await Cart.create({
+        cart = new Cart({
             userId: userid,
             products: [],
             totalPrice: 0,
-            totalQuantity: 0
-        })
+            totalQuantity: 0,
+        });
     }
-    // Don't trust: const { price } = await req.json()
-    const product = await Product.findById(productId).select("price")
-    const price = product.price  // always use the real price from DB
 
-    const item = cart.products.find((p: any) =>
-        p.productId.toString() === productId && p.price === price && p.color === color && p.size === size
-    )
-    if (item) {
-        item.quantity += quantity
-    } else {
-        cart.products.push({ productId, quantity, price, size, color })
+    const existingItem = cart.products.find(
+        (p: any) =>
+            p.productId.toString() === productId &&
+            areOptionsEqual(normalizeOptions(p.selectedOptions), canonicalOptions)
+    );
+
+    const existingQty = existingItem ? Number(existingItem.quantity ?? 0) : 0;
+    const nextQty = existingQty + quantity;
+
+    if (maxStock <= 0) {
+        throw new CartServiceError("This product option is out of stock", 400);
     }
-    //to recalc total price and quantity
-    await cart.save()
+    if (nextQty > maxStock) {
+        throw new CartServiceError(
+            `Only ${maxStock} item(s) available in stock`,
+            400
+        );
+    }
+
+    if (existingItem) {
+        existingItem.quantity = nextQty;
+        existingItem.price = product.price;
+    } else {
+        cart.products.push({
+            productId,
+            quantity,
+            price: product.price,
+            selectedOptions: canonicalOptions,
+        });
+    }
+
+    await cart.save();
     return cart;
 }
 
 //PATCH
 export async function editCartItem(userid: string, itemId: string, quantity: number) {
-    await ConnectDB()
-    const cart = await Cart.findOne({ userId: userid })
+    await ConnectDB();
+
+    if (!mongoose.Types.ObjectId.isValid(itemId)) {
+        throw new CartServiceError("Invalid cart item ID", 400);
+    }
+    if (!Number.isInteger(quantity) || quantity < 1) {
+        throw new CartServiceError("Quantity must be at least 1", 400);
+    }
+
+    const cart = await Cart.findOne({ userId: userid });
     if (!cart) {
-        return Response.json(
-            { error: "Cart not found" },
-            { status: 404 }
-        );
+        throw new CartServiceError("Cart not found", 404);
     }
     const item = cart.products.find(
         (item: any) => item._id.toString() === itemId
     );
     if (!item) {
-        return Response.json(
-            { error: "Item not found" },
-            { status: 404 }
+        throw new CartServiceError("Item not found", 404);
+    }
+
+    const product = await Product.findById(item.productId).select(
+        "totalStock variants isActive"
+    );
+    if (!product || !product.isActive) {
+        throw new CartServiceError("Product not found", 404);
+    }
+
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    let maxStock = Number(product.totalStock ?? 0);
+
+    if (variants.length > 0) {
+        const itemOptions = normalizeOptions(item.selectedOptions);
+        const matchedVariant = variants.find((variant: any) =>
+            areOptionsEqual(normalizeOptions(variant.options), itemOptions)
+        );
+        if (!matchedVariant) {
+            throw new CartServiceError("Cart item options are no longer valid", 400);
+        }
+        maxStock = Number(matchedVariant.stock ?? 0);
+    }
+
+    if (quantity > maxStock) {
+        throw new CartServiceError(
+            maxStock > 0
+                ? `Only ${maxStock} item(s) available in stock`
+                : "This product option is out of stock",
+            400
         );
     }
-    if (item) item.quantity = quantity
-    await cart.save()
-    return cart
+
+    item.quantity = quantity;
+    await cart.save();
+    return cart;
 }
 
 
@@ -87,11 +216,13 @@ export async function deleteItem(userid: string, itemId: string) {
     return cart
 }
 
-
-//TODO: validate stock before add to cart
-/* export async function validateStock(productid: string) {
-    const product = await Product.findById(productid)
-    let availablelStock=product.variants.stock
-    availablelStock = product.totalStock
-    return availablelStock
-} */
+//reset
+export async function resetCart(userId: string) {
+    const userCart = await Cart.findOne({ userId })
+    if (!userCart) {
+        throw new CartServiceError("cart not found", 404);
+    }
+    userCart.products = [];
+    await userCart.save();
+    return userCart;
+}

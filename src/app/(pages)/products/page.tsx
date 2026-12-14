@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import ProductFilters from "@/app/components/shop/ProductFilter";
 import ProductCard from "@/app/components/shop/ProductCard";
-import { getSession, getUserWishlist, serializeProduct } from "@/lib/utils";
+import { getSession, serializeProduct } from "@/lib/utils";
 import { getProducts } from "@/services/product.service";
+import { getUserWishlist } from "@/services/wishlist.service";
 
 export const metadata = { title: "Products" };
 type ProductParams = {

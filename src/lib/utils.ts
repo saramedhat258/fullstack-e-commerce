@@ -32,46 +32,64 @@ export async function getSession() {
     return getServerSession(authOptions)
 }
 
+
 ////////////////////////////////////////////////////////
 
-export async function getUserWishlist(userid: string) {
-
-    await ConnectDB();
-    //nested populate to get products + category.title 
-    const wishlist = await Wishlist.findOne({ user: userid }).populate({
-        path: "products",
-        select: "title price thumbnail category comparePrice",
-        populate: {
-            path: "category",
-            select: "title"
-        }
-    }).lean();
-    return wishlist;
+function serializeVariantOptions(options: unknown): Record<string, string> {
+    if (!options) return {};
+    if (options instanceof Map) {
+        return Object.fromEntries(
+            Array.from(options.entries()).map(([k, v]) => [String(k), String(v)])
+        );
+    }
+    if (typeof options === "object") {
+        return Object.fromEntries(
+            Object.entries(options as Record<string, unknown>).map(([k, v]) => [k, String(v)])
+        );
+    }
+    return {};
 }
 
-////////////////////////////////////////////////////////
-
 export function serializeProduct(product: any) {
+    const serializedVariants = product.variants?.map((v: any) => {
+        const variantImages = Array.isArray(v.images)
+            ? v.images.map(String).filter(Boolean)
+            : v.image
+              ? [String(v.image)]
+              : [];
+
+        return {
+            ...(v._id ? { _id: String(v._id) } : {}),
+            options: serializeVariantOptions(v.options),
+            stock: Number(v.stock ?? 0),
+            ...(variantImages.length > 0 ? { images: variantImages } : {}),
+        };
+    });
+
+    const computedTotalStock =
+        serializedVariants && serializedVariants.length > 0
+            ? serializedVariants.reduce(
+                  (sum: number, v: { stock: number }) => sum + v.stock,
+                  0
+              )
+            : Number(product.totalStock ?? 0);
+
     return {
-        _id: product._id.toHexString(),
+        _id: String(product._id),
 
         title: product.title,
         desc: product.desc,
         price: product.price,
         comparePrice: product.comparePrice,
         thumbnail: product.thumbnail,
-        totalStock: product.totalStock,
+        totalStock: computedTotalStock,
 
         images: product.images,
-        variants: product.variants?.map((v: any) => ({
-            size: v.size,
-            color: v.color,
-            stock: v.stock,
-        })),
+        variants: serializedVariants,
 
         category: product.category
             ? {
-                _id: product.category._id.toHexString(),
+                _id: String(product.category._id),
                 title: product.category.title,
             }
             : null,

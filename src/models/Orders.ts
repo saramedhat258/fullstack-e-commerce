@@ -20,8 +20,11 @@ const orderItemSchema = new mongoose.Schema<IOrderPro>({
         type: Number,
         required: true
     },
-    size: String,
-    color: String
+    selectedOptions: {
+        type: Map,
+        of: String,
+        default: {},
+    },
 })
 const addressSchema = new mongoose.Schema<IAddress>({
     country: String,

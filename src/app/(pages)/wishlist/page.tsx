@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import ProductCard from "@/app/components/shop/ProductCard";
-import { getSession, getUserWishlist, serializeProduct } from "@/lib/utils";
+import { getSession, serializeProduct } from "@/lib/utils";
+import { getUserWishlist } from "@/services/wishlist.service";
 import Link from "next/link";
 
 
@@ -10,7 +11,7 @@ async function WishlistPage() {
     let products: object[] = []
     if (session) {
         const wishlist = await getUserWishlist(session?.user?.id)
-        wishlistIds = (wishlist?.products || []).map((id: any) => id.toString());
+        wishlistIds = (wishlist?.products || []).map((p: any) => String(p?._id ?? p));
         products = wishlist?.products || []
     }
     const serializedProducts = products.map(serializeProduct);

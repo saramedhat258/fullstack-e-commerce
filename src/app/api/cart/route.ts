@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/utils";
-import { addToCart, getUserCart } from "@/services/cart.service";
+import { addToCart, CartServiceError, getUserCart } from "@/services/cart.service";
 
 export async function GET() {
     const { error, session } = await requireUser();
@@ -18,14 +18,28 @@ export async function POST(req: Request) {
     const { error, session } = await requireUser();
     if (error) return error;
 
-    const userid = session.user.id
-    const { productId, quantity, size, color } = await req.json()
+    const userid = session.user.id;
 
     try {
-        const cart = await addToCart({ userid, productId, quantity, size, color })
-        return Response.json(cart)
+        const body = await req.json();
+        const { productId, quantity, selectedOptions } = body ?? {};
+
+        if (!productId || typeof productId !== "string") {
+            return Response.json({ error: "productId is required" }, { status: 400 });
+        }
+
+        const cart = await addToCart({
+            userid,
+            productId,
+            quantity: quantity ?? 1,
+            selectedOptions: selectedOptions ?? {},
+        });
+        return Response.json(cart);
     } catch (error) {
-        console.log("/POST api/cart error:", error)
-        return Response.json({ error: "create cart failed" }, { status: 500 })
+        if (error instanceof CartServiceError) {
+            return Response.json({ error: error.message }, { status: error.status });
+        }
+        console.log("/POST api/cart error:", error);
+        return Response.json({ error: "create cart failed" }, { status: 500 });
     }
 }

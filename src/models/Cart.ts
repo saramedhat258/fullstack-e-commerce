@@ -18,8 +18,11 @@ const cartItemSchema = new mongoose.Schema<ICartItem>({
         required: true,
     },
 
-    size: String,
-    color: String,
+    selectedOptions: {
+        type: Map,
+        of: String,
+        default: {},
+    },
 })
 const cartSchema = new mongoose.Schema<ICart>(
     {
@@ -48,5 +51,9 @@ cartSchema.pre("save",function(){
     this.totalQuantity=this.products.reduce((total: number, item: any) => total + item.quantity, 0);
     this.totalPrice=this.products.reduce((total: number, item: any) => total + item.price * item.quantity, 0);
 })
+if (process.env.NODE_ENV !== "production" && mongoose.models.Cart) {
+    delete mongoose.models.Cart;
+}
+
 const Cart = mongoose.models.Cart || mongoose.model<ICart>("Cart", cartSchema);
 export default Cart
