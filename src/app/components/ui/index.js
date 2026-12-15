@@ -1,5 +1,4 @@
 "use client";
-import { useState } from "react";
 
 // ── Button ────────────────────────────────────────────────────────────────────
 export function Button({ children, variant = "primary", size = "md", loading, className = "", ...props }) {
@@ -88,7 +87,7 @@ export function Stars({ rating, size = "sm" }) {
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
 export function Toast({ message, type = "success", onClose }) {
-  const colors = { success: "bg-green-600", error: "bg-red-500", info: "bg-[#0f0e0d]" };
+  const colors = { success: "bg-green-600", error: "bg-red-500", info: "bg-brand" };
   return (
     <div className={`fixed bottom-6 right-4 z-9999 max-w-sm w-full ${colors[type]} text-white p-4 rounded-2xl shadow-2xl flex gap-3 items-center animate-toastIn`}>
       <span className="text-lg">{type === "success" ? "✅" : type === "error" ? "❌" : "ℹ️"}</span>

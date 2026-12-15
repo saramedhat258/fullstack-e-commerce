@@ -2,6 +2,7 @@
 import { SerializedProduct } from "@/app/types/types";
 import { handleAddToCart } from "@/lib/api/cart";
 import { toggleWishlistItem } from "@/lib/api/wishlist";
+import { useToast } from "@/lib/context/ToastContext";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,7 @@ export default function ProductCard({ product, wishlist = false }: ProductCardPr
         ? wishlist.includes(product._id)
         : Boolean(wishlist);
 
+    const { showToast } = useToast()
     const [inWishlist, setInWishlist] = useState(initialInWishlist);
     const [isAdding, setIsAdding] = useState(false);
     const router = useRouter();
@@ -31,6 +33,12 @@ export default function ProductCard({ product, wishlist = false }: ProductCardPr
             const result = await toggleWishlistItem(product._id);
             if (!result.redirected) {
                 setInWishlist(result.inWishlist);
+                showToast({
+                    message: result.inWishlist
+                        ? "Added to wishlist ♥"
+                        : "Removed from wishlist",
+                    type: "info",
+                });
                 router.refresh();
             }
         } catch (err) {
@@ -53,6 +61,10 @@ export default function ProductCard({ product, wishlist = false }: ProductCardPr
                 productId: product._id,
                 quantity: 1,
             });
+            showToast({
+                    message:"Item added to cart",
+                    type: "success",
+                });
         } catch (err) {
             console.error("Add to cart error:", err);
         } finally {

@@ -91,6 +91,21 @@ export interface ICart {
     totalQuantity: number,
 }
 
+export type PopulatedCartItem = {
+    _id: string;
+    price: number;
+    quantity: number;
+    productId: {
+        _id: string;
+        title: string;
+        thumbnail?: string;
+        category?: {
+            title: string;
+        } | null;
+    };
+    selectedOptions?: Record<string, string> | Map<string, string>;
+};
+
 //order
 
 export interface IOrderPro {

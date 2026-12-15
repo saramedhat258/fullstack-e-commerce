@@ -1,12 +1,11 @@
 "use client";
 
 import VariantSelector from "@/app/components/shop/VariantSelector";
-import { Toast } from "@/app/components/ui";
 import { SerializedProduct } from "@/app/types/types";
 import { handleAddToCart } from "@/lib/api/cart";
 import { toggleWishlistItem } from "@/lib/api/wishlist";
 import { useProductVariants } from "@/lib/hooks/useProductVariants";
-import { useToast } from "@/lib/hooks/useToast";
+import { useToast } from "@/lib/context/ToastContext";
 import Image from "next/image";
 import React, { useState } from "react";
 
@@ -26,7 +25,7 @@ export default function ProductActions({
     const [manualImage, setManualImage] = useState<string | null>(null);  //لما نختار صورة من صور فارينت معين 
     const [isAdding, setIsAdding] = useState(false);
     const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
-    const { toast, showToast, hideToast } = useToast();
+    const { showToast } = useToast();
 
     const {
         optionGroups,
@@ -56,7 +55,6 @@ export default function ProductActions({
 
     const onAddToCart = async () => {
         if (!canAddToCart || isAdding) return;
-
         setIsAdding(true);
         try {
             const result = await handleAddToCart({
@@ -78,7 +76,6 @@ export default function ProductActions({
 
     const onToggleWishlist = async () => {
         if (isTogglingWishlist) return;
-
         setIsTogglingWishlist(true);
         try {
             const result = await toggleWishlistItem(product._id);
@@ -107,13 +104,6 @@ export default function ProductActions({
 
     return (
         <>
-            {toast && (
-                <Toast
-                    message={toast.message}
-                    type={toast.type}
-                    onClose={hideToast}
-                />
-            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                 {/* Images */}

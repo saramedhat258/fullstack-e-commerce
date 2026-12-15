@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/utils";
-import { CartServiceError, deleteItem, editCartItem } from "@/services/cart.service";
+import { CartServiceError, deleteCartItem, editCartItem } from "@/services/cart.service";
 
 export async function PATCH(req: Request) {
     const { error, session } = await requireUser();
@@ -22,15 +22,15 @@ export async function PATCH(req: Request) {
     }
 }
 
-export async function DELETE(req: Request) {
+export async function DELETE(req: Request,{ params }: { params: Promise<{ itemId: string }>}) {
     const { error, session } = await requireUser();
     if (error) return error;
-    const userid = session.user.id
-    const { itemId } = await req.json()
+    const userid = session?.user.id
+    const { itemId } = await params
 
     //db connection and logic
     try {
-        const cart = await deleteItem(userid,itemId)
+        const cart = await deleteCartItem(userid,itemId)
         return Response.json(cart)
 
     } catch (error) {

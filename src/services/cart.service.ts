@@ -44,8 +44,19 @@ function areOptionsEqual(a: VariantOptions, b: VariantOptions): boolean {
 
 //GET 
 export async function getUserCart(userid: string) {
-    await ConnectDB()
-    const userCart = await Cart.findOne({ userId: userid }).populate("products.productId")
+    await ConnectDB();
+
+    const userCart = await Cart.findOne({ userId: userid })
+        .populate({
+            path: "products.productId",
+            select: "title price thumbnail category",
+            populate: {
+                path: "category",
+                select: "title",
+            },
+        })
+        .lean();
+
     return userCart;
 }
 
@@ -121,10 +132,11 @@ export async function addToCart({
         throw new CartServiceError("This product option is out of stock", 400);
     }
     if (nextQty > maxStock) {
-        throw new CartServiceError(
-            `Only ${maxStock} item(s) available in stock`,
-            400
-        );
+        const message =
+            existingQty >= maxStock
+                ? `You already added all ${maxStock} available item(s) to your cart`
+                : `Only ${maxStock} item(s) available in stock, and you already added ${existingQty}`;
+        throw new CartServiceError(message, 400);
     }
 
     if (existingItem) {
@@ -189,7 +201,7 @@ export async function editCartItem(userid: string, itemId: string, quantity: num
     if (quantity > maxStock) {
         throw new CartServiceError(
             maxStock > 0
-                ? `Only ${maxStock} item(s) available in stock`
+                ? `Only ${maxStock} item(s) available in stock `
                 : "This product option is out of stock",
             400
         );
@@ -202,14 +214,19 @@ export async function editCartItem(userid: string, itemId: string, quantity: num
 
 
 //DELETE
-export async function deleteItem(userid: string, itemId: string) {
+export async function deleteCartItem(userid: string, itemId: string) {
     await ConnectDB()
     const cart = await Cart.findOne({ userId: userid })
     if (!cart) {
-        return Response.json(
-            { error: "Cart not found" },
-            { status: 404 }
-        );
+        throw new CartServiceError("Cart not found", 404);
+    }
+
+    const itemExists = cart.products.some(
+        (p: any) => p._id.toString() === itemId
+    );
+
+    if (!itemExists) {
+        throw new CartServiceError("Cart item not found", 404);
     }
     cart.products = cart.products.filter((p: any) => p._id.toString() !== itemId)
     await cart.save()
