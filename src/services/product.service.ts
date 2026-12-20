@@ -3,6 +3,7 @@ import { ConnectDB } from "@/lib/db"
 import Cart from "@/models/Cart"
 import Product from "@/models/Product"
 import Wishlist from "@/models/Wishlist"
+import mongoose from "mongoose";
 
 interface ProductFilters {
     category?: string;
@@ -12,7 +13,7 @@ interface ProductFilters {
 type ProductData = Record<string, unknown>;
 
 //GET ALL///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-export async function getProducts(filters:ProductFilters={}) {
+export async function getProducts(filters: ProductFilters = {}) {
     await ConnectDB()
     //query (get only active product)
     const query: any = {
@@ -44,20 +45,23 @@ export async function getProducts(filters:ProductFilters={}) {
 
 //GET ONE ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 export async function getProductByID(id: string) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        return null;
+    }
     await ConnectDB()
     const product = await Product.findById(id).populate("category").lean()
     return product;
 }
 
 //POST ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-export async function createProduct(body:ProductData) {
+export async function createProduct(body: ProductData) {
     await ConnectDB()
     const product = await Product.create(body)
     return product;
 }
 
 //Patch /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-export async function updateProduct(body:ProductData,id:string) {
+export async function updateProduct(body: ProductData, id: string) {
     await ConnectDB()
     const updatedProduct = await Product.findByIdAndUpdate(id, body, { new: true })
     return updatedProduct

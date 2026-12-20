@@ -56,6 +56,9 @@ export async function getUserCart(userid: string) {
             },
         })
         .lean();
+        if(!userCart){
+            throw new CartServiceError("Cart not found", 404);
+        }
 
     return userCart;
 }
@@ -155,45 +158,65 @@ export async function addToCart({
     return cart;
 }
 
-//PATCH
-export async function editCartItem(userid: string, itemId: string, quantity: number) {
+// PATCH
+export async function editCartItem(
+    userid: string,
+    itemId: string,
+    quantity: number
+) {
     await ConnectDB();
-
     if (!mongoose.Types.ObjectId.isValid(itemId)) {
         throw new CartServiceError("Invalid cart item ID", 400);
     }
-    if (!Number.isInteger(quantity) || quantity < 1) {
-        throw new CartServiceError("Quantity must be at least 1", 400);
+    if (!Number.isInteger(quantity) || quantity < 0) {
+        throw new CartServiceError("Invalid quantity", 400);
     }
-
     const cart = await Cart.findOne({ userId: userid });
     if (!cart) {
         throw new CartServiceError("Cart not found", 404);
     }
+
     const item = cart.products.find(
         (item: any) => item._id.toString() === itemId
     );
+
     if (!item) {
         throw new CartServiceError("Item not found", 404);
     }
 
+    // If quantity is 0, remove the item
+    if (quantity === 0) {
+        cart.products = cart.products.filter(
+            (product: any) => product._id.toString() !== itemId
+        );
+        await cart.save();
+        return cart;
+    }
     const product = await Product.findById(item.productId).select(
         "totalStock variants isActive"
     );
     if (!product || !product.isActive) {
         throw new CartServiceError("Product not found", 404);
     }
+    const variants = Array.isArray(product.variants)
+        ? product.variants
+        : [];
 
-    const variants = Array.isArray(product.variants) ? product.variants : [];
     let maxStock = Number(product.totalStock ?? 0);
 
     if (variants.length > 0) {
         const itemOptions = normalizeOptions(item.selectedOptions);
         const matchedVariant = variants.find((variant: any) =>
-            areOptionsEqual(normalizeOptions(variant.options), itemOptions)
+            areOptionsEqual(
+                normalizeOptions(variant.options),
+                itemOptions
+            )
         );
         if (!matchedVariant) {
-            throw new CartServiceError("Cart item options are no longer valid", 400);
+            throw new CartServiceError(
+                "Cart item options are no longer valid",
+                400
+            );
         }
         maxStock = Number(matchedVariant.stock ?? 0);
     }
@@ -201,13 +224,13 @@ export async function editCartItem(userid: string, itemId: string, quantity: num
     if (quantity > maxStock) {
         throw new CartServiceError(
             maxStock > 0
-                ? `Only ${maxStock} item(s) available in stock `
+                ? `Only ${maxStock} item(s) available in stock`
                 : "This product option is out of stock",
             400
         );
     }
-
     item.quantity = quantity;
+
     await cart.save();
     return cart;
 }

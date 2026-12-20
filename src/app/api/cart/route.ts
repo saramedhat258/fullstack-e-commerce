@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/utils";
-import { addToCart, CartServiceError, getUserCart } from "@/services/cart.service";
+import { addToCart, CartServiceError, getUserCart, resetCart } from "@/services/cart.service";
 
 export async function GET() {
     const { error, session } = await requireUser();
@@ -41,5 +41,18 @@ export async function POST(req: Request) {
         }
         console.log("/POST api/cart error:", error);
         return Response.json({ error: "create cart failed" }, { status: 500 });
+    }
+}
+
+export async function DELETE() {
+    const { error, session } = await requireUser();
+    if (error) return error;
+    const userid = session.user.id;
+    try {
+        const cart =await resetCart(userid)
+        return cart
+    } catch (error) {
+        console.log("/DELETE api/cart error:",error)
+        return Response.json({error:"reset cart failed"})
     }
 }

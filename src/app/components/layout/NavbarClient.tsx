@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { links } from "../../types/types";
-import { signOut, useSession } from "next-auth/react"
+import { signOut } from "next-auth/react"
 import { Session } from "next-auth";
 
 type NavbarClientProps = {
@@ -36,17 +36,17 @@ export default function NavbarClient({session}:NavbarClientProps) {
                     {
                         session?.user ?
                             <li >
-                                <button onClick={()=>signOut()} className={`block text-sm font-medium bg-brand px-5 py-2 rounded-full transition-colors text-cream`}>Logout</button>
+                                <button onClick={()=>signOut()} className={`block text-sm font-medium bg-brand px-5 py-2 rounded-full transition-colors text-cream cursor-pointer`}>Logout</button>
                             </li>
                             : <li >
-                                <Link href='/login' className={`block text-sm font-medium bg-brand px-5 py-2 rounded-full transition-colors text-cream`}>Login</Link>
+                                <Link href='/login' className={`block text-sm font-medium bg-brand px-5 py-2 rounded-full transition-colors text-cream cursor-pointer`}>Login</Link>
                             </li>
                     }
                 </ul>
                 <button className="md:hidden flex flex-col gap-1.5 p-2" onClick={() => setOpen(!open)}>
-                    <span className={`block w-6 h-0.5 bg-[#f5f0e8] transition-all ${open ? "rotate-45 translate-y-2" : ""}`} />
-                    <span className={`block w-6 h-0.5 bg-[#f5f0e8] transition-all ${open ? "opacity-0" : ""}`} />
-                    <span className={`block w-6 h-0.5 bg-[#f5f0e8] transition-all ${open ? "-rotate-45 -translate-y-2" : ""}`} />
+                    <span className={`block w-6 h-0.5 bg-cream transition-all ${open ? "rotate-45 translate-y-2" : ""}`} />
+                    <span className={`block w-6 h-0.5 bg-cream transition-all ${open ? "opacity-0" : ""}`} />
+                    <span className={`block w-6 h-0.5 bg-cream transition-all ${open ? "-rotate-45 -translate-y-2" : ""}`} />
                 </button>
             </div>
             {open && (

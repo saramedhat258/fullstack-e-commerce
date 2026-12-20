@@ -65,13 +65,13 @@ export default async function ProductPage({ params }: any) {
                     {/* Price */}
                     <div className="flex items-center gap-3 mb-4">
                         <span className="text-2xl font-black text-brand">
-                            ${serializedProduct.price.toFixed(2)}
+                            ${serializedProduct.price?.toFixed(2)}
                         </span>
 
                         {serializedProduct.comparePrice !== undefined &&
                             serializedProduct.comparePrice > serializedProduct.price && (
                                 <span className="line-through text-muted">
-                                    ${serializedProduct.comparePrice.toFixed(2)}
+                                    ${serializedProduct.comparePrice?.toFixed(2)}
                                 </span>
                             )}
 
