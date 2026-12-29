@@ -24,7 +24,7 @@ export default function ProductCard({ product, wishlist = false }: ProductCardPr
     const router = useRouter();
 
     const hasVariants = (product.variants?.length ?? 0) > 0;
-    const isOutOfStock = product.totalStock === 0;
+    const isOutOfStock = product.totalStock <= 0;
 
     const toggleWishList = async (e: React.MouseEvent) => {
         e.preventDefault();
@@ -47,13 +47,18 @@ export default function ProductCard({ product, wishlist = false }: ProductCardPr
     };
 
     const onAddToCart = async (e: React.MouseEvent) => {
+        if (isOutOfStock) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
         if (hasVariants) {
             // Let the parent <Link> navigate to the product details page to pick options
             return;
         }
         e.preventDefault();
         e.stopPropagation();
-        if (isOutOfStock || isAdding) return;
+        if (isAdding) return;
 
         setIsAdding(true);
         try {
@@ -143,7 +148,7 @@ export default function ProductCard({ product, wishlist = false }: ProductCardPr
                 {/* Add to Cart / Select Options */}
                 <button
                     type="button"
-                    disabled={!hasVariants && (isOutOfStock || isAdding)}
+                    disabled={isOutOfStock || (!hasVariants && isAdding)}
                     onClick={onAddToCart}
                     className="w-full py-2 text-xs font-semibold rounded-xl bg-ink text-cream hover:bg-brand transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >

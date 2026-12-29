@@ -12,8 +12,8 @@ async function WishlistPage() {
     let products: object[] = []
     if (session) {
         const wishlist = await getUserWishlist(session?.user?.id)
-        wishlistIds = (wishlist?.products || []).map((p: any) => String(p?._id ?? p));
-        products = wishlist?.products || []
+        products = (wishlist?.products || []).filter(Boolean)
+        wishlistIds = products.map((p: any) => String(p?._id ?? p));
     }
     const serializedProducts = products.map(serializeProduct);
     console.log(serializedProducts)

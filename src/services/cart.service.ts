@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { VariantOptions } from "@/app/types/types";
+import { PopulatedProduct, VariantOptions } from "@/app/types/types";
 import { ConnectDB } from "@/lib/db";
 import Cart from "@/models/Cart";
 import Product from "@/models/Product";
@@ -15,7 +15,7 @@ export class CartServiceError extends Error {
     }
 }
 
-function normalizeOptions(raw: unknown): VariantOptions {
+export function normalizeOptions(raw: unknown): VariantOptions {
     if (!raw) return {};
     const entries =
         raw instanceof Map
@@ -35,7 +35,7 @@ function normalizeOptions(raw: unknown): VariantOptions {
     return normalized;
 }
 
-function areOptionsEqual(a: VariantOptions, b: VariantOptions): boolean {
+export function areOptionsEqual(a: VariantOptions, b: VariantOptions): boolean {
     const keysA = Object.keys(a);
     const keysB = Object.keys(b);
     if (keysA.length !== keysB.length) return false;
@@ -45,22 +45,33 @@ function areOptionsEqual(a: VariantOptions, b: VariantOptions): boolean {
 //GET 
 export async function getUserCart(userid: string) {
     await ConnectDB();
-
+    await syncCartWithStock(userid);
     const userCart = await Cart.findOne({ userId: userid })
         .populate({
             path: "products.productId",
-            select: "title price thumbnail category",
             populate: {
                 path: "category",
                 select: "title",
             },
         })
         .lean();
-        if(!userCart){
-            throw new CartServiceError("Cart not found", 404);
-        }
+    if (!userCart) {
+        throw new CartServiceError("Cart not found", 404);
+    }
 
-    return userCart;
+    const totalPrice = Number(
+        (userCart.products ?? [])
+            .reduce((sum: number, item: any) => {
+                const productPrice = Number(item.productId?.price ?? 0);
+                return sum + productPrice * Number(item.quantity ?? 0);
+            }, 0)
+            .toFixed(2)
+    );
+
+    return {
+        ...userCart,
+        totalPrice,
+    };
 }
 
 type AddToCartInput = {
@@ -86,8 +97,8 @@ export async function addToCart({
         throw new CartServiceError("Quantity must be at least 1", 400);
     }
 
-    // Always read price, stock, and variants from DB instead of trusting the client
-    const product = await Product.findById(productId).select("price totalStock variants isActive");
+    // Always validate stock and variants from DB
+    const product = await Product.findById(productId).select("totalStock variants isActive");
     if (!product || !product.isActive) {
         throw new CartServiceError("Product not found", 404);
     }
@@ -117,7 +128,6 @@ export async function addToCart({
         cart = new Cart({
             userId: userid,
             products: [],
-            totalPrice: 0,
             totalQuantity: 0,
         });
     }
@@ -144,12 +154,10 @@ export async function addToCart({
 
     if (existingItem) {
         existingItem.quantity = nextQty;
-        existingItem.price = product.price;
     } else {
         cart.products.push({
             productId,
             quantity,
-            price: product.price,
             selectedOptions: canonicalOptions,
         });
     }
@@ -264,5 +272,78 @@ export async function resetCart(userId: string) {
     }
     userCart.products = [];
     await userCart.save();
+    return userCart;
+}
+
+//sync cart with stock
+// sync cart with stock
+async function syncCartWithStock(userid: string) {
+    await ConnectDB();
+
+    const userCart = await Cart.findOne({ userId: userid })
+        .populate("products.productId");
+
+    if (!userCart) {
+        throw new CartServiceError("Cart not found", 404);
+    }
+
+    const updatedProducts = [];
+
+    for (const item of userCart.products) {
+        const product = item.productId as unknown as PopulatedProduct | null;
+
+        // Remove deleted or inactive products
+        if (!product || !product.isActive) {
+            continue;
+        }
+
+        let availableStock = 0;
+
+        const hasVariants = product.variants && product.variants.length > 0;
+
+        if (hasVariants) {
+            const selectedOptions = normalizeOptions(item.selectedOptions);
+
+            const matchedVariant = product.variants!.find((variant) =>
+                areOptionsEqual(
+                    selectedOptions,
+                    normalizeOptions(variant.options)
+                )
+            );
+
+            // Remove item if selected variant no longer exists
+            if (!matchedVariant) {
+                continue;
+            }
+
+            availableStock = matchedVariant.stock;
+
+        } else {
+            // Remove invalid options from non-variant products
+            const selectedOptions = normalizeOptions(item.selectedOptions);
+
+            if (Object.keys(selectedOptions).length > 0) {
+                continue;
+            }
+
+            availableStock = product.totalStock;
+        }
+
+        // Remove item if no stock is available
+        if (availableStock <= 0) {
+            continue;
+        }
+
+        // Reduce quantity if it exceeds available stock
+        if (item.quantity > availableStock) {
+            item.quantity = availableStock;
+        }
+
+        updatedProducts.push(item);
+    }
+
+    userCart.products = updatedProducts;
+    await userCart.save();
+
     return userCart;
 }

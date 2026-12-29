@@ -13,12 +13,12 @@ export default async function CartPage() {
     if (session) {
         try {
             cart = await getUserCart(session?.user?.id)
-        } catch (error) {
+        } catch {
             err = 'cart is empty'
         }
     }
 
-    if (err || cart?.products.length===0) {
+    if (!session || err || !cart || cart.products.length === 0) {
         return (
             <div className="text-center py-24">
                 <p className="text-6xl mb-4">🛒</p>
@@ -36,10 +36,14 @@ export default async function CartPage() {
     }
 
     //summary data
-    const subtotal = cart?.products?.reduce((total: number, item: PopulatedCartItem) => total + item.price * item.quantity, 0) || 0;
+    const subtotal =
+        cart?.products?.reduce(
+            (total: number, item: PopulatedCartItem) =>
+                total + Number(item.productId?.price ?? 0) * item.quantity,
+            0
+        ) || 0;
     const shipping = subtotal >= 100 ? 0 : 10;
-    const tax = subtotal * 0.2;
-    const total = subtotal + shipping + tax;
+    const total = subtotal + shipping;
 
     return (
         <ToastProvider>
@@ -89,13 +93,6 @@ export default async function CartPage() {
                                     </span>
                                 </div>
 
-                                <div className="flex justify-between">
-                                    <span className="text-muted">Tax (8%)</span>
-                                    <span className="font-semibold">
-                                        ${tax.toFixed(2)}
-                                    </span>
-                                </div>
-
                                 <div className="flex justify-between text-base font-black text-ink border-t border-border pt-3">
                                     <span>Total</span>
                                     <span className="text-brand">
@@ -106,7 +103,7 @@ export default async function CartPage() {
 
                             {shipping > 0 && (
                                 <p className="text-xs text-muted mb-4">
-                                    Add ${(50 - subtotal).toFixed(2)} more for free shipping
+                                    Add ${(100 - subtotal).toFixed(2)} more for free shipping
                                 </p>
                             )}
 

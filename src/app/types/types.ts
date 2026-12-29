@@ -80,24 +80,22 @@ export interface Iwishlist {
 //cart 
 export interface ICartItem {
     productId: mongoose.Types.ObjectId,
-    price: number,
     quantity: number,
     selectedOptions?: VariantOptions
 }
 export interface ICart {
     userId: mongoose.Types.ObjectId
     products: ICartItem[],
-    totalPrice: number,
     totalQuantity: number,
 }
 
 export type PopulatedCartItem = {
     _id: string;
-    price: number;
     quantity: number;
     productId: {
         _id: string;
         title: string;
+        price: number;
         thumbnail?: string;
         category?: {
             title: string;
@@ -128,10 +126,25 @@ export interface IAddress {
 export interface IOrder {
     user: mongoose.Types.ObjectId,
     orderDetails: IOrderPro[],
-    paymentMethod: "cash" | "card" | "paypal",
-    status: "pending" | "paid" | "shipped" | "delivered",
+    paymentMethod: "cod" | "kashier",
+    paymentStatus: "pending" | "paid" | "failed" | "refunded",
+    orderStatus:"pending" | "confirmed" | "shipped" | "delivered",
     address: IAddress,
-    totalPrice: number;
+    subTotal:number,
+    totalPrice: number,
+    shippingFee:number,
+    stockDeducted:boolean
 }
+
+interface PopulatedVariant extends Omit<IVariant, "_id"> {
+    _id?: mongoose.Types.ObjectId;
+}
+
+export interface PopulatedProduct extends Omit<IProduct, "variants"> {
+    _id: mongoose.Types.ObjectId;
+    variants?: PopulatedVariant[];
+}
+
+
 
 

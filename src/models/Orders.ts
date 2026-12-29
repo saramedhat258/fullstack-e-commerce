@@ -27,12 +27,12 @@ const orderItemSchema = new mongoose.Schema<IOrderPro>({
     },
 })
 const addressSchema = new mongoose.Schema<IAddress>({
-    country: String,
-    phone: String,
-    city: String,
-    street: String,
-    building: String,
-    postalCode: String,
+    country: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, trim: true },
+    city: { type: String, required: true, trim: true },
+    street: { type: String, required: true, trim: true },
+    building: { type: String, trim: true },
+    postalCode: { type: String, trim: true },
 })
 
 //order
@@ -46,26 +46,57 @@ const orderSchema = new mongoose.Schema<IOrder>(
         orderDetails: {
             type: [orderItemSchema],
             required: true,
+            validate: {
+                validator: (items: IOrderPro[]) => items.length > 0,
+                message: "Order must contain at least one product"
+            }
         },
         paymentMethod: {
             type: String,
-            enum: ["cash", "card", "paypal"],
+            enum: ["cod", "kashier"],
             required: true,
         },
-        status: {
+        paymentStatus: {
             type: String,
-            enum: ["pending", "paid", "shipped", "delivered"],
+            enum: ["pending", "paid", "failed", "refunded"],
             default: "pending",
         },
-        address: addressSchema,
+        orderStatus: {
+            type: String,
+            enum: ["pending", "confirmed", "shipped", "delivered"],
+            default: "pending",
+        },
+        address: {
+            type: addressSchema,
+            required: true,
+        },
+        subTotal:{
+            type: Number,
+            required: true,
+            min: 0
+        },
         totalPrice: {
             type: Number,
             required: true,
             min: 0
         },
+        shippingFee:{
+            type:Number,
+            required: true,
+            min: 0,
+            default: 0,
+        },
+        stockDeducted: {
+            type: Boolean,
+            default: false
+        }
     },
     { timestamps: true }
 )
+
+if (process.env.NODE_ENV !== "production" && mongoose.models.Order) {
+    delete mongoose.models.Order;
+}
 
 const Order = mongoose.models.Order || mongoose.model<IOrder>("Order", orderSchema);
 export default Order

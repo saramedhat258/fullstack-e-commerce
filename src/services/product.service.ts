@@ -71,12 +71,11 @@ export async function updateProduct(body: ProductData, id: string) {
 export async function deleteProduct(id: string) {
     await ConnectDB()
     await Product.findByIdAndDelete(id)
-    //find product in cart delete it and recalculate quantity and total price
+    //find product in cart delete it and recalculate quantity
     const carts = await Cart.find({ "products.productId": id });
     for (const cart of carts) {
         cart.products = cart.products.filter((item: any) => item.productId.toString() !== id)
         cart.totalQuantity = cart.products.reduce((total: number, item: any) => total + item.quantity, 0)
-        cart.totalPrice = cart.products.reduce((total: number, item: any) => total + item.price * item.quantity, 0)
         await cart.save()
     }
     //find product in wishlist and delete it 

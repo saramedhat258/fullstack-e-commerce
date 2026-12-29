@@ -7,9 +7,9 @@ import CartActions from "./CartActions";
 async function CartItem(item: PopulatedCartItem) {
 
     const cartItem = item;
-    const product = cartItem?.productId
-    const price = cartItem?.price;
-    const qty = cartItem?.quantity
+    const product = cartItem?.productId;
+    const price = Number(product?.price ?? 0);
+    const qty = cartItem?.quantity;
     const selectedOptions =
         cartItem?.selectedOptions instanceof Map
             ? Array.from(cartItem.selectedOptions.entries())

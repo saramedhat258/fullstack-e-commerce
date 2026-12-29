@@ -40,7 +40,7 @@ const productSchema = new mongoose.Schema<IProduct>(
             type: mongoose.Schema.Types.ObjectId ,
             ref:'Category',
             required: true,
-        },
+        }, 
         totalStock: {
             type: Number,
             required: true,

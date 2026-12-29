@@ -3,9 +3,6 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import crypto from "crypto"
 import { authOptions } from "./auth";
-import { ConnectDB } from "./db";
-import Wishlist from "@/models/Wishlist";
-import { redirect } from "next/navigation";
 
 export async function requireUser() {
     const session = await getSession();

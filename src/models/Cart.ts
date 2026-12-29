@@ -13,11 +13,6 @@ const cartItemSchema = new mongoose.Schema<ICartItem>({
         required: true,
     },
 
-    price: {
-        type: Number,
-        required: true,
-    },
-
     selectedOptions: {
         type: Map,
         of: String,
@@ -32,12 +27,6 @@ const cartSchema = new mongoose.Schema<ICart>(
             required: true,
         },
         products: [cartItemSchema],
-        totalPrice: {
-            type: Number,
-            required: true,
-            default: 0,
-        },
-
         totalQuantity: {
             type: Number,
             required: true,
@@ -46,11 +35,10 @@ const cartSchema = new mongoose.Schema<ICart>(
     },
     { timestamps: true }
 )
-//DRY before save the cart recalc totalquantity & totalprice
+//DRY before save the cart recalc totalQuantity
 cartSchema.pre("save",function(){
     this.totalQuantity=this.products.reduce((total: number, item: any) => total + item.quantity, 0);
-    this.totalPrice=this.products.reduce((total: number, item: any) => total + item.price * item.quantity, 0);
-})
+}) 
 if (process.env.NODE_ENV !== "production" && mongoose.models.Cart) {
     delete mongoose.models.Cart;
 }

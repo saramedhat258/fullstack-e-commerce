@@ -49,10 +49,13 @@ export async function DELETE() {
     if (error) return error;
     const userid = session.user.id;
     try {
-        const cart =await resetCart(userid)
-        return cart
+        const cart = await resetCart(userid);
+        return Response.json(cart);
     } catch (error) {
-        console.log("/DELETE api/cart error:",error)
-        return Response.json({error:"reset cart failed"})
+        if (error instanceof CartServiceError) {
+            return Response.json({ error: error.message }, { status: error.status });
+        }
+        console.log("/DELETE api/cart error:", error);
+        return Response.json({ error: "reset cart failed" }, { status: 500 });
     }
 }
