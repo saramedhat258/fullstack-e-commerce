@@ -8,7 +8,7 @@ export function Button({ children, variant = "primary", size = "md", loading, cl
     secondary: "border border-ink text-ink hover:bg-ink hover:text-cream",
     ghost: "text-muted hover:text-ink hover:bg-ink/5",
     danger: "bg-red-500 text-white hover:bg-red-600",
-    outline: "border border-brand text-brand hover:bg-brand hover:text-white",
+    outline: "border border-brand text-brand hover:bg-brand/10 ",
   };
   const sizes = { sm: "px-4 py-1.5 text-xs", md: "px-6 py-2.5 text-sm", lg: "px-8 py-3.5 text-base" };
   return (

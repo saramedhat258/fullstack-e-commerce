@@ -1,17 +1,19 @@
 import mongoose from "mongoose";
-
+import { ReactNode } from "react";
+import { CircleUserRound, ShoppingCart } from "lucide-react";
 //navbar & footers
 export interface LinkItem {
     href: string;
     label: string;
+    icon?: ReactNode
 }
 
 export const links: LinkItem[] = [
     { href: "/", label: "Home" },
     { href: "/products", label: "Products" },
-    { href: "/cart", label: "Cart" },
-    { href: "/profile", label: "Profile" },
     { href: "/wishlist", label: "Wishlist" },
+    { href: "/profile", label: "Profile", icon:<CircleUserRound/> },
+    { href: "/cart", label:"Cart", icon:<ShoppingCart /> },
 ];
 
 //user 
