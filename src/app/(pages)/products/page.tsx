@@ -40,7 +40,7 @@ export default async function ProductsPage({ searchParams }: ProductParams) {
     console.log(serializedProducts)
     return (
         <ToastProvider>
-            <div className="max-w-7xl w-11/12 mx-auto px-6 py-10">
+            <div className="max-w-7xl w-11/12 mx-auto sm:px-6 px-1 py-10">
                 {/* Header */}
                 <div className="mb-8">
                     <h1 className="section-title">All Products</h1>

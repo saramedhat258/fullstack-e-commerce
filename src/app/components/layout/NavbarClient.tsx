@@ -18,7 +18,7 @@ export default function NavbarClient({session}:NavbarClientProps) {
     return (
         <nav className="sticky top-0 z-50 bg-ink text-cream shadow-lg">
             <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-                <Link href="/" className="text-2xl font-bold tracking-tight" style={{ fontFamily: "Georgia,serif" }}>
+                <Link href="/" className="sm:text-2xl text-xl font-bold tracking-tight" style={{ fontFamily: "Georgia,serif" }}>
                     LUXE<span className="text-brand">SHOP</span>
                 </Link>
                 <ul className="hidden md:flex items-center gap-8">

@@ -72,3 +72,26 @@
     transform: translateY(0) scale(1);
   }
 }
+
+/* Product Carousel Scrollbar */
+.product-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-brand-light) transparent;
+}
+
+/* Chrome, Edge, Safari */
+.product-scrollbar::-webkit-scrollbar {
+    height: 4px;
+}
+
+
+.product-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--color-brand);
+    border-radius: 10px;
+}
+
+.product-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--color-brand-dark);
+}
+
+
