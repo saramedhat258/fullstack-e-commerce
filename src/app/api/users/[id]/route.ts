@@ -1,8 +1,7 @@
-import { ConnectDB } from "@/lib/db";
 import { requireUser } from "@/lib/utils";
 import { adminUpdateUserSchema, updateProfileSchema } from "@/lib/validations/userData";
-import User from "@/models/User";
 import mongoose from "mongoose";
+import { getUserById, saveRecentUserAddress, updateUserById, UserServiceError } from "@/services/user.service";
 
 type RouteParams = {
     params: Promise<{ id: string }>;
@@ -23,8 +22,7 @@ export async function GET(req: Request, { params }: RouteParams) {
         return Response.json({ error: "Forbidden" }, { status: 403 });
     }
     try {
-        await ConnectDB();
-        const user = await User.findById(id).lean();
+        const user = await getUserById(id);
         if (!user) {
             return Response.json({ error: "User not found" }, { status: 404 });
         }
@@ -60,8 +58,6 @@ export async function PATCH(req: Request, { params }: RouteParams) {
             return Response.json({ error: "Validation Failed", fieldErrors }, { status: 422 });
         }
 
-        await ConnectDB();
-
         if (!isAdmin && "newAddress" in schemaResult.data && schemaResult.data.newAddress) {
             const { newAddress, addresses, ...rest } = schemaResult.data;
             if (addresses) {
@@ -71,37 +67,15 @@ export async function PATCH(req: Request, { params }: RouteParams) {
                 );
             }
 
-            const existingUser = await User.findById(id).select("addresses");
-            if (!existingUser) {
-                return Response.json({ error: "user not found" }, { status: 404 });
-            }
-            if ((existingUser.addresses?.length ?? 0) >= 3) {
-                return Response.json(
-                    { error: "You can save up to 3 addresses" },
-                    { status: 422 }
-                );
-            }
-
-            const updateQuery: Record<string, unknown> = {
-                $push: { addresses: newAddress },
-            };
-            if (Object.keys(rest).length > 0) {
-                updateQuery.$set = rest;
-            }
-
-            const updatedUser = await User.findByIdAndUpdate(id, updateQuery, {
-                new: true,
-                runValidators: true,
-            });
+            await saveRecentUserAddress(id, newAddress);
+            const updatedUser = Object.keys(rest).length > 0
+                ? await updateUserById(id, rest)
+                : await getUserById(id);
 
             return Response.json({ data: updatedUser }, { status: 200 });
         }
 
-        const updatedUser = await User.findByIdAndUpdate(
-            id,
-            { $set: schemaResult.data },
-            { new: true, runValidators: true }
-        );
+        const updatedUser = await updateUserById(id, schemaResult.data);
 
         if (!updatedUser) {
             return Response.json({ error: "user not found" }, { status: 404 });
@@ -110,6 +84,9 @@ export async function PATCH(req: Request, { params }: RouteParams) {
         return Response.json({ data: updatedUser }, { status: 200 });
     } catch (e) {
         console.log(`PATCH /api/users/[id] error:`, e);
+        if (e instanceof UserServiceError) {
+            return Response.json({ error: e.message }, { status: e.status });
+        }
         return Response.json({ error: "failed to update user" }, { status: 500 });
     }
 }

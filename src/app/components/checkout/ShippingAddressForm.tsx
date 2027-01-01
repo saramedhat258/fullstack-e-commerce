@@ -1,18 +1,28 @@
 "use client";
-
 import { Input } from "@/app/components/ui";
+import { IAddress } from "@/app/types/types";
+import { Dispatch, SetStateAction } from "react";
+import { addressErrorFields } from "./CheckoutActions";
 
-const address = {
-    fullName: "Sara Medhat",
-    phone: "01012345678",
-    street: "123 Main Street",
-    building: "Building 5, Apartment 12",
-    city: "Mansoura",
-    postalCode: "35511",
-    country: "Egypt",
-};
+type ShippingProps = {
+    fieldsErr: addressErrorFields,
+    address: IAddress,
+    setAddress: Dispatch<SetStateAction<{
+        phone: string;
+        street: string;
+        building?: string;
+        city: string;
+        postalCode?: string;
+        country: string;
+    }>>
+}
 
-export default function ShippingAddressForm() {
+export default function ShippingAddressForm({ fieldsErr, address, setAddress }: ShippingProps) {
+    console.log(address)
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setAddress((prev)=>({ ...prev, [e.target.name]: e.target.value }))
+    }
+
     return (
         <section className="card p-6">
             <h2 className="text-xl font-semibold mb-6">
@@ -20,55 +30,61 @@ export default function ShippingAddressForm() {
             </h2>
 
             <div className="space-y-5">
-                <Input
-                    label="Full Name"
-                    defaultValue={address.fullName}
-                    placeholder="Enter your full name"
-                    error={undefined}
-                />
 
                 <Input
                     label="Phone Number"
-                    defaultValue={address.phone}
+                    value={address.phone}
                     placeholder="Enter your phone number"
-                    error={undefined}
+                    name="phone"
+                    onChange={handleChange}
+                    error={fieldsErr.phone}
                 />
 
                 <Input
                     label="Street Address"
-                    defaultValue={address.street}
+                    value={address.street}
                     placeholder="Street name and address"
-                    error={undefined}
+                    name="street"
+                    onChange={handleChange}
+                    error={fieldsErr.street}
                 />
 
                 <Input
                     label="Building / Apartment"
-                    defaultValue={address.building}
+                    value={address.building ?? ""}
                     placeholder="Building number, floor, apartment"
+                    name="building"
+                    onChange={handleChange}
                     error={undefined}
                 />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Input
                         label="City"
-                        defaultValue={address.city}
+                        value={address.city}
                         placeholder="Enter your city"
-                        error={undefined}
+                        name="city"
+                        onChange={handleChange}
+                        error={fieldsErr.city}
                     />
 
                     <Input
                         label="Postal Code"
-                        defaultValue={address.postalCode}
+                        value={address.postalCode ?? ""}
                         placeholder="Enter postal code"
+                        name="postalCode"
+                        onChange={handleChange}
                         error={undefined}
                     />
                 </div>
 
                 <Input
                     label="Country"
-                    defaultValue={address.country}
+                    value={address.country}
                     placeholder="Enter your country"
-                    error={undefined}
+                    name="country"
+                    onChange={handleChange}
+                    error={fieldsErr.country}
                 />
             </div>
         </section>

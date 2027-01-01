@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { areOptionsEqual, normalizeOptions } from "./cart.service";
 import Order from "@/models/Orders";
 import Product from "@/models/Product";
+import { saveRecentUserAddress } from "./user.service";
 
 export class OrderServiceError extends Error {
     status: number;
@@ -20,6 +21,12 @@ export interface CreateCODOrderInput {
     address: IAddress
 }
 
+export async function getUserOrder( orderId: string,userId: string) {
+    await ConnectDB()
+    if(!mongoose.Types.ObjectId.isValid(orderId)) return null
+    const order = await Order.findOne({ _id: orderId, user: userId }).lean()
+    return order
+}
 export async function createCODOrder({ userId, address }: CreateCODOrderInput) {
     await ConnectDB();
 
@@ -99,6 +106,9 @@ export async function createCODOrder({ userId, address }: CreateCODOrderInput) {
                 { session }
             )
 
+            // Save the latest shipping address in the user's saved addresses.
+            await saveRecentUserAddress(userId, address, session);
+
             //clear cart
             const result = await Cart.updateOne(
                 { _id: cart._id, userId: userId },
@@ -106,6 +116,7 @@ export async function createCODOrder({ userId, address }: CreateCODOrderInput) {
                     $set: {
                         products: [],
                         totalQuantity: 0,
+                        totalPrice: 0,
                     }
                 },
                 { session }
@@ -145,21 +156,17 @@ async function deductProductStock(product: PopulatedProduct, quantity: number, s
             )
         }
 
-        // Match by _id when available, otherwise use key-order-independent dot-notation on options
-        const elemMatchQuery = variant._id
-            ? {
-                  _id: variant._id,
-                  stock: { $gte: quantity },
-              }
-            : {
-                  stock: { $gte: quantity },
-                  ...Object.fromEntries(
-                      Object.entries(selectedOptions).map(([key, value]) => [
-                          `options.${key}`,
-                          value,
-                      ])
-                  ),
-              };
+        // Some existing variant documents do not persist subdocument _ids.
+        // Match the canonical option values and stock instead of a hydrated _id.
+        const elemMatchQuery = {
+            stock: { $gte: quantity },
+            ...Object.fromEntries(
+                Object.entries(normalizeOptions(variant.options)).map(([key, value]) => [
+                    `options.${key}`,
+                    value,
+                ])
+            ),
+        };
 
         //deduct stock
         const updatedProduct = await Product.findOneAndUpdate(

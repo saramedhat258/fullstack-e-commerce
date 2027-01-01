@@ -7,8 +7,23 @@ import {
     Truck,
 } from "lucide-react";
 import { Button } from "@/app/components/ui";
+import { getSession } from "@/lib/utils";
+import { getUserOrder } from "@/services/order.service";
+import { notFound, redirect } from "next/navigation";
 
-export default function CheckoutSuccessPage() {
+export default async function CheckoutSuccessPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ orderId?: string }>;
+}) {
+    const session = await getSession();
+    if (!session?.user?.id) redirect("/login?callbackUrl=/checkout");
+    const { orderId } = await searchParams;
+    if (!orderId) notFound();
+
+    const order = await getUserOrder(orderId, session.user.id);
+    if (!order) notFound();
+
     return (
         <main className="min-h-[80vh] flex items-center justify-center px-4 py-10">
 
@@ -57,7 +72,7 @@ export default function CheckoutSuccessPage() {
                                     Order Number
                                 </p>
                                 <p className="font-bold text-sm">
-                                    #ORD-2026-001
+                                    #{String(order._id).slice(-8).toUpperCase()}
                                 </p>
                             </div>
                         </div>
@@ -82,7 +97,7 @@ export default function CheckoutSuccessPage() {
                                 Payment Method
                             </p>
                             <p className="font-semibold text-sm">
-                                Cash on Delivery
+                                {order.paymentMethod === "cod" ? "Cash on Delivery" : order.paymentMethod}
                             </p>
                         </div>
                     </div>

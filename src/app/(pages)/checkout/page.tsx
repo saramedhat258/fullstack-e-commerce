@@ -1,10 +1,21 @@
+import CheckoutActions from "@/app/components/checkout/CheckoutActions";
 import OrderSummary from "@/app/components/checkout/OrderSummary";
-import ShippingAddressForm from "@/app/components/checkout/ShippingAddressForm";
-import PaymentMethod from "@/app/components/checkout/PaymentMethod";
-import { Button } from "@/app/components/ui";
-import Link from "next/link";
+import { getSession } from "@/lib/utils";
+import { getUserCart } from "@/services/cart.service";
+import { redirect } from "next/navigation";
 
-export default function CheckoutPage() {
+export default async function CheckoutPage() {
+    const session = await getSession();
+    if (!session?.user?.id) redirect("/login?callbackUrl=/checkout");
+
+    let cart;
+    try {
+        cart = await getUserCart(session.user.id);
+    } catch {
+        redirect("/cart");
+    }
+    if (!cart.products?.length) redirect("/cart");
+
     return (
         <main className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-10">
 
@@ -13,28 +24,11 @@ export default function CheckoutPage() {
             </h1>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-
                 {/* Order Summary */}
                 <div className="order-1 lg:col-start-3 lg:row-start-1">
-                    <OrderSummary />
+                    <OrderSummary products={cart.products} />
                 </div>
-
-                {/* Shipping Address */}
-                <div className="order-2 lg:col-span-2 lg:row-start-1">
-                    <ShippingAddressForm />
-                </div>
-
-                {/* Payment Method */}
-                <div className="order-3 lg:col-span-2 lg:row-start-2">
-                    <PaymentMethod />
-                    <Link href='/checkout/success'>
-                        <Button className="w-full h-12 text-base mt-6" loading={undefined}>
-                            Place Order
-                        </Button>
-                    </Link>
-
-                </div>
-
+                <CheckoutActions userId={session.user.id} />
             </div>
         </main>
     );

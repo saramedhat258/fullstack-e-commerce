@@ -19,10 +19,12 @@ export async function POST(req: NextRequest) {
         }
 
         const body = await req.json();
+        console.log(body)
 
         const parsedAddress = addressSchema.safeParse(body?.address);
         if (!parsedAddress.success) {
             const firstIssue = parsedAddress.error.issues[0]?.message ?? "Invalid shipping address";
+            console.log(parsedAddress)
             throw new OrderServiceError(firstIssue, 400);
         }
 

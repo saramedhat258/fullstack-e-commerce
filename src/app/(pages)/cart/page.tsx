@@ -7,7 +7,6 @@ import { getUserCart } from "@/services/cart.service";
 import Link from "next/link";
 
 export default async function CartPage() {
-    //COMPLETE:
     const session = await getSession()
     let err = '', cart;
     if (session) {

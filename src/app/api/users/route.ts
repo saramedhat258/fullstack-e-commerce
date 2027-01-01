@@ -1,6 +1,5 @@
-import { ConnectDB } from "@/lib/db";
 import { requireAdmin } from "@/lib/utils";
-import User from "@/models/User";
+import { getAllUsers } from "@/services/user.service";
 
 //get all useres only admin allowed
 
@@ -9,8 +8,7 @@ export async function GET() {
     if (error) return error
 
     try {
-        await ConnectDB();
-        const useres = await User.find({}).sort({ createdAt: -1 }).lean();
+        const useres = await getAllUsers();
         return Response.json({ data: useres }, { status: 200 })
     } catch (e) {
         console.error(`GET /api/users error:`, e);
